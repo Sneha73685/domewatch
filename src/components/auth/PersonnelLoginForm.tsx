@@ -3,8 +3,9 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Shield, Lock, User } from "lucide-react";
+import { Lock, User } from "lucide-react";
 import { toast } from "sonner";
+import { setStoredUserRole } from "@/hooks/use-user-role";
 
 interface PersonnelLoginFormProps {
   onLoginSuccess: () => void;
@@ -23,7 +24,7 @@ export function PersonnelLoginForm({ onLoginSuccess }: PersonnelLoginFormProps) 
       toast.success("Personnel login successful", {
         description: "Welcome to DomeWatch Monitoring System"
       });
-      localStorage.setItem("userRole", "personnel");
+      setStoredUserRole("personnel");
       onLoginSuccess();
     }, 1500);
   };
@@ -45,6 +46,8 @@ export function PersonnelLoginForm({ onLoginSuccess }: PersonnelLoginFormProps) 
             <div className="grid gap-2">
               <Input
                 id="username"
+                aria-label="Username"
+                autoComplete="username"
                 placeholder="Username"
                 required
                 className="bg-dome-darker/50 border-dome-purple/20 text-white"
@@ -54,6 +57,8 @@ export function PersonnelLoginForm({ onLoginSuccess }: PersonnelLoginFormProps) 
               <div className="relative">
                 <Input
                   id="password"
+                  aria-label="Password"
+                  autoComplete="current-password"
                   type="password"
                   placeholder="Password"
                   required
@@ -65,6 +70,8 @@ export function PersonnelLoginForm({ onLoginSuccess }: PersonnelLoginFormProps) 
             <div className="grid gap-2">
               <Input
                 id="department"
+                aria-label="Department code"
+                autoComplete="off"
                 placeholder="Department Code"
                 required
                 className="bg-dome-darker/50 border-dome-purple/20 text-white"
@@ -82,9 +89,9 @@ export function PersonnelLoginForm({ onLoginSuccess }: PersonnelLoginFormProps) 
       </CardContent>
       <CardFooter className="flex flex-col">
         <p className="text-xs text-muted-foreground text-center">
-          Authorized personnel have limited system access.
+          Authorized personnel have view-only access.
           <br />
-          Contact your supervisor for access issues.
+          Demo sign-in: any values are accepted.
         </p>
       </CardFooter>
     </Card>

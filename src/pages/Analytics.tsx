@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Header } from "@/components/dashboard/Header";
 import { Sidebar } from "@/components/dashboard/Sidebar";
 import { BarChart3, PieChart, TrendingUp, Download, Filter } from "lucide-react";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line } from "recharts";
@@ -33,14 +33,14 @@ export default function Analytics() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   
   const handleExportData = () => {
-    toast.success("Export initiated", {
-      description: "Analytics data export prepared for download"
+    toast.info("Export", {
+      description: "Not available in this prototype: analytics are sample data."
     });
   };
 
   const handleApplyFilters = () => {
-    toast.success("Filters applied", {
-      description: "Analytics view updated with selected filters"
+    toast.info("Filters", {
+      description: "Not available in this prototype: analytics are sample data."
     });
   };
   
@@ -53,7 +53,8 @@ export default function Analytics() {
       
       {/* Mobile sidebar */}
       <Sheet open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
-        <SheetContent side="left" className="p-0 w-64 border-dome-purple/10 bg-dome-darker">
+        <SheetContent side="left" className="p-0 w-64 border-dome-purple/10 bg-dome-darker" aria-describedby={undefined}>
+          <SheetTitle className="sr-only">Navigation menu</SheetTitle>
           <Sidebar activePage="analytics" />
         </SheetContent>
       </Sheet>
@@ -221,7 +222,7 @@ export default function Analytics() {
             </Card>
             
             <div className="text-center text-xs text-muted-foreground mt-4">
-              <p>DomeWatch v2.4.0 • Analytics data refreshed every 15 minutes</p>
+              <p>DomeWatch prototype • Sample analytics (demo data)</p>
             </div>
           </div>
         </main>

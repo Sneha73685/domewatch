@@ -1,6 +1,4 @@
 
-import { MongoClient, Db, Collection } from 'mongodb';
-
 // Database models/schemas
 export interface CountermeasureData {
   id: number;
@@ -33,7 +31,7 @@ export interface DetectionData {
 // that simulates the MongoDB functionality for demo purposes
 
 // Mock in-memory collections
-const mockCollections: Record<string, any[]> = {
+const mockCollections: Record<string, object[]> = {
   countermeasures: [
     {
       id: 1,
@@ -62,8 +60,20 @@ const mockCollections: Record<string, any[]> = {
   detections: []
 };
 
-// Mock Collection class with more flexible type handling
-class MockCollection<T extends Record<string, any>> {
+// Shape of the update operations accepted by MockCollection.bulkWrite
+export interface BulkUpdateOperation<T> {
+  updateOne?: {
+    filter: Partial<T>;
+    update: { $set: Partial<T> };
+  };
+}
+
+function matches<T extends object>(item: T, query: Partial<T>): boolean {
+  return (Object.keys(query) as (keyof T)[]).every(key => item[key] === query[key]);
+}
+
+// Mock Collection class
+export class MockCollection<T extends object> {
   private data: T[];
   private collectionName: string;
 
@@ -72,11 +82,10 @@ class MockCollection<T extends Record<string, any>> {
     this.data = initialData;
   }
 
-  async find(query: Partial<T> = {}): Promise<{ toArray(): Promise<T[]> }> {
+  // Like the MongoDB driver, find() returns a cursor synchronously.
+  find(query: Partial<T> = {}): { toArray(): Promise<T[]> } {
     // Simplified query filtering
-    const filteredData = this.data.filter(item => 
-      Object.entries(query).every(([key, value]) => item[key as keyof T] === value)
-    );
+    const filteredData = this.data.filter(item => matches(item, query));
 
     return {
       toArray: async () => filteredData
@@ -96,9 +105,7 @@ class MockCollection<T extends Record<string, any>> {
   }
 
   async updateOne(filter: Partial<T>, update: { $set: Partial<T> }): Promise<{ modifiedCount: number }> {
-    const index = this.data.findIndex(item => 
-      Object.entries(filter).every(([key, value]) => item[key as keyof T] === value)
-    );
+    const index = this.data.findIndex(item => matches(item, filter));
 
     if (index !== -1 && update.$set) {
       this.data[index] = { ...this.data[index], ...update.$set };
@@ -109,7 +116,7 @@ class MockCollection<T extends Record<string, any>> {
     return { modifiedCount: 0 };
   }
 
-  async bulkWrite(operations: any[]): Promise<{ modifiedCount: number }> {
+  async bulkWrite(operations: BulkUpdateOperation<T>[]): Promise<{ modifiedCount: number }> {
     let modifiedCount = 0;
 
     for (const op of operations) {
@@ -129,14 +136,14 @@ class MockCollection<T extends Record<string, any>> {
 }
 
 // Mock DB class
-class MockDb {
-  collection<T extends Record<string, any>>(name: string): MockCollection<T> {
-    return new MockCollection<T>(name, mockCollections[name] || []);
+export class MockDb {
+  collection<T extends object>(name: string): MockCollection<T> {
+    return new MockCollection<T>(name, (mockCollections[name] || []) as T[]);
   }
 }
 
 // Mock client
-class MockMongoClient {
+export class MockMongoClient {
   db(name: string): MockDb {
     console.log(`Using mock MongoDB client with database: ${name}`);
     return new MockDb();
@@ -158,14 +165,14 @@ const mockClient = new MockMongoClient();
 const mockDb = mockClient.db('domewatch');
 
 // Export the mock implementation with the same interface as the original
-export async function connectToDatabase(): Promise<{ client: any, db: any }> {
+export async function connectToDatabase(): Promise<{ client: MockMongoClient; db: MockDb }> {
   try {
     // Log that we're using a mock implementation
     console.log('Using mock MongoDB implementation for browser environment');
-    
+
     // Simulate connection
     await mockClient.connect();
-    
+
     return { client: mockClient, db: mockDb };
   } catch (error) {
     console.error('MongoDB connection error:', error);
@@ -174,7 +181,7 @@ export async function connectToDatabase(): Promise<{ client: any, db: any }> {
 }
 
 // Helper to get collections (using the mock implementation)
-export function getCollection<T extends Record<string, any>>(collectionName: string): Promise<any> {
+export function getCollection<T extends object>(collectionName: string): Promise<MockCollection<T>> {
   console.log(`Getting mock collection: ${collectionName}`);
   return Promise.resolve(mockDb.collection<T>(collectionName));
 }

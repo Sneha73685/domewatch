@@ -1,32 +1,49 @@
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Webcam } from "lucide-react";
+import { toast } from "sonner";
 
 export default function CameraDetection() {
   const [isStreaming, setIsStreaming] = useState(false);
-  
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  const stopCamera = () => {
+    streamRef.current?.getTracks().forEach(track => track.stop());
+    streamRef.current = null;
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setIsStreaming(false);
+  };
+
+  // Turn the camera off when leaving the page.
+  useEffect(() => {
+    return () => {
+      streamRef.current?.getTracks().forEach(track => track.stop());
+    };
+  }, []);
+
   const toggleCamera = async () => {
-    if (!isStreaming) {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-        const videoElement = document.getElementById('camera-feed') as HTMLVideoElement;
-        if (videoElement) {
-          videoElement.srcObject = stream;
-        }
-        setIsStreaming(true);
-      } catch (error) {
-        console.error('Error accessing camera:', error);
+    if (isStreaming) {
+      stopCamera();
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
       }
-    } else {
-      const videoElement = document.getElementById('camera-feed') as HTMLVideoElement;
-      const stream = videoElement?.srcObject as MediaStream;
-      stream?.getTracks().forEach(track => track.stop());
-      if (videoElement) {
-        videoElement.srcObject = null;
-      }
-      setIsStreaming(false);
+      setIsStreaming(true);
+    } catch (error) {
+      console.error('Error accessing camera:', error);
+      toast.error("Camera unavailable", {
+        description: "Camera access was denied or no camera was found.",
+      });
     }
   };
 
@@ -43,12 +60,17 @@ export default function CameraDetection() {
           <div className="space-y-4">
             <div className="aspect-video bg-black rounded-lg overflow-hidden">
               <video
-                id="camera-feed"
+                ref={videoRef}
                 autoPlay
                 playsInline
+                muted
                 className="w-full h-full object-cover"
               />
             </div>
+            <p className="text-xs text-muted-foreground">
+              Camera preview only. Drone detection is not run on this feed; live detection requires the
+              DomeWatch detection service, which is not included in this repository.
+            </p>
             <Button
               onClick={toggleCamera}
               className="bg-dome-purple hover:bg-dome-purple-dark text-white"

@@ -45,7 +45,7 @@ export default function Login() {
         
         <div className="absolute -top-6 left-1/2 -translate-x-1/2 text-center">
           <div className="inline-block px-3 py-1 text-xs font-medium text-dome-purple-light bg-dome-purple/10 rounded-full shadow-sm">
-            Secured Connection • 256-bit encrypted
+            Prototype • Demo sign-in
           </div>
         </div>
         

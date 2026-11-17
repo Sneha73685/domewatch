@@ -3,33 +3,32 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Header } from "@/components/dashboard/Header";
 import { Sidebar } from "@/components/dashboard/Sidebar";
-import { Radar, Radio, Shield, AlertTriangle, Webcam, Image as ImageIcon, Video as VideoIcon } from "lucide-react";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { Radar, Radio, AlertTriangle, Webcam, Upload, Image as ImageIcon, Video as VideoIcon } from "lucide-react";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { toast } from "sonner";
-import { Upload } from "lucide-react";
 
 export default function Detection() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const navigate = useNavigate();
   
   const handleCalibrateSystem = (system: string) => {
-    toast.success(`${system} calibration initiated`, {
-      description: "System optimization in progress. This may take a few minutes."
+    toast.info(`${system} calibration`, {
+      description: "Not available: no camera hardware is connected in this prototype."
     });
   };
   
   const handleScanFrequencies = () => {
-    toast.success("Frequency scanning initiated", {
-      description: "Scanning for new signals across all frequency bands"
+    toast.info("Frequency scanning", {
+      description: "Not available: RF monitoring is not implemented in this prototype."
     });
   };
   
   const handleUpdateAI = () => {
-    toast.success("AI model update initiated", {
-      description: "Downloading and installing latest threat detection models"
+    toast.info("AI model update", {
+      description: "Not available: the detection model is not included in this repository."
     });
   };
   
@@ -42,7 +41,8 @@ export default function Detection() {
       
       {/* Mobile sidebar */}
       <Sheet open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
-        <SheetContent side="left" className="p-0 w-64 border-dome-purple/10 bg-dome-darker">
+        <SheetContent side="left" className="p-0 w-64 border-dome-purple/10 bg-dome-darker" aria-describedby={undefined}>
+          <SheetTitle className="sr-only">Navigation menu</SheetTitle>
           <Sidebar activePage="detection" />
         </SheetContent>
       </Sheet>
@@ -178,12 +178,12 @@ export default function Detection() {
                     </div>
                     <CardTitle className="text-white">Webcam Detection</CardTitle>
                   </div>
-                  <CardDescription>Use your webcam for real-time drone detection</CardDescription>
+                  <CardDescription>Preview your webcam feed</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-3">
                     <p className="text-muted-foreground text-sm">
-                      Activate your device's webcam for live detection. All analysis happens directly in your browser.
+                      Opens a live camera preview. Detection is not run in the browser; it requires the DomeWatch detection service, which is not included in this repository.
                     </p>
                     <Button
                       className="w-full bg-dome-purple hover:bg-dome-purple/90 text-white"
@@ -244,7 +244,7 @@ export default function Detection() {
             </div>
             
             <div className="text-center text-xs text-muted-foreground mt-4">
-              <p>DomeWatch v2.4.0 • All activity is logged and monitored</p>
+              <p>DomeWatch prototype • Status values are demo data</p>
             </div>
           </div>
         </main>

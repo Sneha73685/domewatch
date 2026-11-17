@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { BellRing, ChevronDown, Menu, ShieldAlert, Radio, User } from "lucide-react";
+import { BellRing, ChevronDown, Menu, ShieldAlert, Radio } from "lucide-react";
 import { ThemeLanguageControls } from "@/components/ThemeLanguageControls";
 import { cn } from "@/lib/utils";
 import {
@@ -12,21 +12,22 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { clearStoredUserRole, useUserRole } from "@/hooks/use-user-role";
 
 interface HeaderProps {
   className?: string;
   onMenuClick?: () => void;
-  userRole?: string;
 }
 
-export function Header({ className, onMenuClick, userRole = "operator" }: HeaderProps) {
+export function Header({ className, onMenuClick }: HeaderProps) {
   const navigate = useNavigate();
+  const userRole = useUserRole();
   
   const handleProfileClick = () => {
     toast.info("Profile Settings", {
-      description: "View and edit your profile"
+      description: "Profiles are not available in this prototype"
     });
   };
   
@@ -36,7 +37,7 @@ export function Header({ className, onMenuClick, userRole = "operator" }: Header
   
   const handleHelpClick = () => {
     toast.info("Help Documentation", {
-      description: "Accessing system documentation and user guides"
+      description: "See the docs/ folder in the project repository"
     });
   };
   
@@ -44,7 +45,7 @@ export function Header({ className, onMenuClick, userRole = "operator" }: Header
     toast.success("Logged out successfully", {
       description: "Redirecting to home page..."
     });
-    localStorage.removeItem("userRole");
+    clearStoredUserRole();
     setTimeout(() => navigate("/"), 1500);
   };
   
@@ -52,15 +53,19 @@ export function Header({ className, onMenuClick, userRole = "operator" }: Header
     <header className={cn("border-b border-dome-purple/10 bg-dome-darker p-4", className)}>
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-4">
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            className="lg:hidden"
-            onClick={onMenuClick}
-          >
-            <Menu className="h-5 w-5" />
-          </Button>
-          <div className="flex items-center space-x-2 cursor-pointer" onClick={() => navigate("/dashboard")}>
+          {/* Only pages with a mobile navigation sheet pass onMenuClick. */}
+          {onMenuClick && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="lg:hidden"
+              aria-label="Open navigation menu"
+              onClick={onMenuClick}
+            >
+              <Menu className="h-5 w-5" />
+            </Button>
+          )}
+          <Link to="/dashboard" className="flex items-center space-x-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dome-purple focus-visible:ring-offset-2 focus-visible:ring-offset-dome-darker rounded-md">
             {userRole === "operator" ? (
               <ShieldAlert className="h-6 w-6 text-dome-purple" />
             ) : (
@@ -70,7 +75,7 @@ export function Header({ className, onMenuClick, userRole = "operator" }: Header
             <Badge variant="outline" className="ml-2 bg-dome-purple/10 text-dome-purple-light">
               {userRole === "operator" ? "Command Center" : "Monitoring System"}
             </Badge>
-          </div>
+          </Link>
         </div>
         <div className="flex items-center space-x-4">
           <ThemeLanguageControls />
@@ -80,9 +85,10 @@ export function Header({ className, onMenuClick, userRole = "operator" }: Header
                 variant="ghost" 
                 size="icon"
                 className="relative"
+                aria-label="Notifications (2 unread)"
               >
                 <BellRing className="h-5 w-5" />
-                <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-dome-red text-[10px] font-medium text-white">
+                <span aria-hidden="true" className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-dome-red text-[10px] font-medium text-white">
                   2
                 </span>
               </Button>
@@ -112,7 +118,7 @@ export function Header({ className, onMenuClick, userRole = "operator" }: Header
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="flex items-center space-x-2 px-2">
                 <Avatar className="h-8 w-8">
-                  <AvatarImage src="/placeholder.svg" />
+                  <AvatarImage src="/placeholder.svg" alt="" />
                   <AvatarFallback className="bg-dome-purple text-white">
                     {userRole === "operator" ? "OP" : "AP"}
                   </AvatarFallback>

@@ -17,7 +17,7 @@ export function DomeWatchBadge({ className }: DomeWatchBadgeProps) {
       </div>
       <div className="flex flex-col">
         <span className="text-xs font-semibold text-dome-purple-light">DomeWatch</span>
-        <span className="text-[10px] text-muted-foreground">v2.4.0</span>
+        <span className="text-[10px] text-muted-foreground">Prototype</span>
       </div>
       <div className="ml-1.5 h-1.5 w-1.5 rounded-full bg-dome-green animate-pulse"></div>
     </div>

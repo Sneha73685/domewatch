@@ -2,8 +2,8 @@
 import { useState } from "react";
 import { Header } from "@/components/dashboard/Header";
 import { Sidebar } from "@/components/dashboard/Sidebar";
-import { Users, UserPlus, AlertCircle, ShieldCheck, Clock } from "lucide-react";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { UserPlus, AlertCircle, ShieldCheck, Clock } from "lucide-react";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -54,19 +54,19 @@ export default function Operators() {
   
   const handleAddOperator = () => {
     toast.info("Add Operator", {
-      description: "Opening operator onboarding form"
+      description: "Not available in this prototype."
     });
   };
   
   const handleManagePermissions = (name: string) => {
     toast.info(`Manage ${name}'s Permissions`, {
-      description: "Opening permission management panel"
+      description: "Not available in this prototype."
     });
   };
   
   const handleContactOperator = (name: string) => {
-    toast.success(`Contact ${name}`, {
-      description: "Opening secure communication channel"
+    toast.info(`Contact ${name}`, {
+      description: "Not available in this prototype."
     });
   };
   
@@ -79,7 +79,8 @@ export default function Operators() {
       
       {/* Mobile sidebar */}
       <Sheet open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
-        <SheetContent side="left" className="p-0 w-64 border-dome-purple/10 bg-dome-darker">
+        <SheetContent side="left" className="p-0 w-64 border-dome-purple/10 bg-dome-darker" aria-describedby={undefined}>
+          <SheetTitle className="sr-only">Navigation menu</SheetTitle>
           <Sidebar activePage="operators" />
         </SheetContent>
       </Sheet>
@@ -211,7 +212,7 @@ export default function Operators() {
             </Card>
             
             <div className="text-center text-xs text-muted-foreground mt-4">
-              <p>DomeWatch v2.4.0 • Access controlled by security policy</p>
+              <p>DomeWatch prototype • Sample operator list (demo data)</p>
             </div>
           </div>
         </main>

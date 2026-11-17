@@ -5,9 +5,13 @@ from transformers import (
 )
 from IndicTransToolkit import IndicProcessor
 
-model_name = "ai4bharat/indictrans2-indic-en-1B"
+# Hindi -> Marathi is an Indic-to-Indic direction, so the indic-indic checkpoint is required
+# (the indic-en checkpoint only translates into English).
+model_name = "ai4bharat/indictrans2-indic-indic-1B"
+DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 tokenizer = AutoTokenizer.from_pretrained(model_name, trust_remote_code=True)
-model = AutoModelForSeq2SeqLM.from_pretrained(model_name, trust_remote_code=True)
+model = AutoModelForSeq2SeqLM.from_pretrained(model_name, trust_remote_code=True).to(DEVICE)
+model.eval()
 ip = IndicProcessor(inference=True)
 
 input_sentences = [
@@ -24,8 +28,6 @@ batch = ip.preprocess_batch(
     src_lang=src_lang,
     tgt_lang=tgt_lang,
 )
-
-DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
 # Tokenize the sentences and generate input encodings
 inputs = tokenizer(

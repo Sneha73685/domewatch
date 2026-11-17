@@ -3,8 +3,9 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Shield, Lock, Radio } from "lucide-react";
+import { Lock, Radio } from "lucide-react";
 import { toast } from "sonner";
+import { setStoredUserRole } from "@/hooks/use-user-role";
 
 interface OperatorLoginFormProps {
   onLoginSuccess: () => void;
@@ -23,7 +24,7 @@ export function OperatorLoginForm({ onLoginSuccess }: OperatorLoginFormProps) {
       toast.success("Operator login successful", {
         description: "Welcome to DomeWatch Command Center"
       });
-      localStorage.setItem("userRole", "operator");
+      setStoredUserRole("operator");
       onLoginSuccess();
     }, 1500);
   };
@@ -45,6 +46,8 @@ export function OperatorLoginForm({ onLoginSuccess }: OperatorLoginFormProps) {
             <div className="grid gap-2">
               <Input
                 id="operatorId"
+                aria-label="Operator ID"
+                autoComplete="username"
                 placeholder="Operator ID"
                 required
                 className="bg-dome-darker/50 border-dome-purple/20 text-white"
@@ -54,6 +57,8 @@ export function OperatorLoginForm({ onLoginSuccess }: OperatorLoginFormProps) {
               <div className="relative">
                 <Input
                   id="password"
+                  aria-label="Password"
+                  autoComplete="current-password"
                   type="password"
                   placeholder="Password"
                   required
@@ -65,6 +70,8 @@ export function OperatorLoginForm({ onLoginSuccess }: OperatorLoginFormProps) {
             <div className="grid gap-2">
               <Input
                 id="securityToken"
+                aria-label="Security token"
+                autoComplete="one-time-code"
                 placeholder="Security Token"
                 required
                 className="bg-dome-darker/50 border-dome-purple/20 text-white"
@@ -82,9 +89,9 @@ export function OperatorLoginForm({ onLoginSuccess }: OperatorLoginFormProps) {
       </CardContent>
       <CardFooter className="flex flex-col">
         <p className="text-xs text-muted-foreground text-center">
-          Operator access requires additional verification.
+          Demo sign-in: any values are accepted.
           <br />
-          All login attempts are logged and monitored.
+          Credentials are not verified or stored.
         </p>
       </CardFooter>
     </Card>

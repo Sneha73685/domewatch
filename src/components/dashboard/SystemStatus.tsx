@@ -44,7 +44,7 @@ export function SystemStatus() {
           <Activity className="mr-2 h-4 w-4 text-dome-purple" />
           System Status
         </CardTitle>
-        <CardDescription>Real-time performance metrics</CardDescription>
+        <CardDescription>Sample performance metrics (demo data)</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <SystemIndicator 

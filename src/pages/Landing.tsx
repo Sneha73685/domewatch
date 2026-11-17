@@ -66,9 +66,9 @@ export default function Landing() {
       <section className="py-20 bg-dome-dark">
         <div className="container mx-auto px-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <StatCard number="99.9%" label="Detection Rate" />
-            <StatCard number="<0.5s" label="Response Time" />
-            <StatCard number="24/7" label="Active Protection" />
+            <StatCard number="99.9%" label="Target Detection Rate" />
+            <StatCard number="<0.5s" label="Target Response Time" />
+            <StatCard number="24/7" label="Designed for Continuous Protection" />
           </div>
         </div>
       </section>
@@ -79,7 +79,7 @@ export default function Landing() {
             Ready to Secure Your Airspace?
           </h2>
           <p className="text-dome-purple-light mb-8 max-w-2xl mx-auto">
-            Join the leading organizations already protected by DomeWatch
+            Explore the DomeWatch operator console prototype
           </p>
           <div className="flex justify-center gap-4">
             <Button 

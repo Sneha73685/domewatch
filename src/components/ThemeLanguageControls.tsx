@@ -19,6 +19,7 @@ export function ThemeLanguageControls() {
       <Button
         variant="ghost"
         size="icon"
+        aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
         onClick={() => setTheme(theme === "light" ? "dark" : "light")}
       >
         {theme === "light" ? (
@@ -30,18 +31,18 @@ export function ThemeLanguageControls() {
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon">
+          <Button variant="ghost" size="icon" aria-label="Change language">
             <Globe className="h-5 w-5" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="bg-dome-darker border-dome-purple/20">
-          <DropdownMenuItem onClick={() => i18n.changeLanguage('en')}>
+          <DropdownMenuItem lang="en" onClick={() => i18n.changeLanguage('en')}>
             {t('language.english')}
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => i18n.changeLanguage('hi')}>
+          <DropdownMenuItem lang="hi" onClick={() => i18n.changeLanguage('hi')}>
             {t('language.hindi')}
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => i18n.changeLanguage('mr')}>
+          <DropdownMenuItem lang="mr" onClick={() => i18n.changeLanguage('mr')}>
             {t('language.marathi')}
           </DropdownMenuItem>
         </DropdownMenuContent>

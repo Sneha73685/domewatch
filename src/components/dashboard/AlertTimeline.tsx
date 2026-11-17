@@ -1,6 +1,5 @@
 
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
 import { Bell, AlertCircle, Cpu, Radio, Shield, AlertTriangle } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -108,7 +107,7 @@ export function AlertTimeline() {
           <Bell className="mr-2 h-4 w-4 text-dome-purple" />
           Alert Timeline
         </CardTitle>
-        <CardDescription>Real-time system events</CardDescription>
+        <CardDescription>Sample system events (demo data)</CardDescription>
       </CardHeader>
       <CardContent>
         <ScrollArea className="h-[280px] pr-4">

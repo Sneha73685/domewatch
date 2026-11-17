@@ -9,23 +9,19 @@ import {
   Database, 
   Users, 
   LogOut,
-  Eye,
-  Radio,
-  FileText,
   Webcam,
-  Upload,
   Image as ImageIcon,
   Video as VideoIcon
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DomeWatchBadge } from "./DomeWatchBadge";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { clearStoredUserRole, useUserRole } from "@/hooks/use-user-role";
 
 interface SidebarProps {
   className?: string;
   activePage?: string;
-  userRole?: string;
 }
 
 interface SidebarItemProps {
@@ -60,21 +56,16 @@ function SidebarItem({ icon, label, active, alert, onClick, disabled }: SidebarI
   );
 }
 
-export function Sidebar({ className, activePage = "dashboard", userRole = "operator" }: SidebarProps) {
+export function Sidebar({ className, activePage = "dashboard" }: SidebarProps) {
   const navigate = useNavigate();
+  const userRole = useUserRole();
   
   const handleLogout = () => {
     toast.success("Logged out successfully", {
       description: "Redirecting to home page..."
     });
-    localStorage.removeItem("userRole");
+    clearStoredUserRole();
     setTimeout(() => navigate("/"), 1500);
-  };
-  
-  const handleDisabledFeature = () => {
-    toast.info("Access Restricted", {
-      description: "This feature requires operator privileges"
-    });
   };
   
   const isPersonnel = userRole === "personnel";
@@ -86,9 +77,9 @@ export function Sidebar({ className, activePage = "dashboard", userRole = "opera
         className
       )}
     >
-      <div className="flex items-center py-2 cursor-pointer" onClick={() => navigate("/dashboard")}>
+      <Link to="/dashboard" aria-label="DomeWatch dashboard" className="flex items-center py-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dome-purple focus-visible:ring-offset-2 focus-visible:ring-offset-dome-darker rounded-md">
         <DomeWatchBadge />
-      </div>
+      </Link>
       
       <Separator className="my-4 bg-dome-purple/10" />
       
@@ -147,22 +138,7 @@ export function Sidebar({ className, activePage = "dashboard", userRole = "opera
           onClick={() => navigate("/analytics")}
         />
         
-        {isPersonnel ? (
-          <>
-            <SidebarItem 
-              icon={<Eye className="h-5 w-5" />} 
-              label="Monitoring Logs" 
-              active={activePage === "logs"}
-              onClick={() => navigate("/logs")}
-            />
-            <SidebarItem 
-              icon={<FileText className="h-5 w-5" />} 
-              label="Reports" 
-              active={activePage === "reports"}
-              onClick={() => navigate("/reports")}
-            />
-          </>
-        ) : (
+        {!isPersonnel && (
           <>
             <SidebarItem 
               icon={<Users className="h-5 w-5" />} 

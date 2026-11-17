@@ -1,27 +1,33 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Video as VideoIcon, Loader, Download } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
+import { ACCEPTED_VIDEO_TYPES, isAcceptedFileType, toAcceptAttribute } from "@/lib/file-validation";
+import { API_BASE_URL, detectDronesInVideo } from "@/services/api";
 
 export default function VideoDetection() {
   const [isLoading, setIsLoading] = useState(false);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [processedUrl, setProcessedUrl] = useState<string | null>(null);
-  const { toast } = useToast();
+
+  // Release the previous object URL when it is replaced or the page unmounts.
+  useEffect(() => {
+    return () => {
+      if (processedUrl) URL.revokeObjectURL(processedUrl);
+    };
+  }, [processedUrl]);
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
+    // Allow re-selecting the same file after an error.
+    event.target.value = "";
     if (!file) return;
 
-    // Only accept videos
-    const validTypes = ['video/mp4', 'video/quicktime'];
-    if (!validTypes.includes(file.type)) {
-      toast({
-        title: "Invalid file type",
+    if (!isAcceptedFileType(file, ACCEPTED_VIDEO_TYPES)) {
+      toast.error("Invalid file type", {
         description: "Please upload a video (MP4 or MOV)",
-        variant: "destructive",
       });
       return;
     }
@@ -34,17 +40,19 @@ export default function VideoDetection() {
   const handleDetection = async (file: File) => {
     setIsLoading(true);
 
-    // Simulate detection process
-    await new Promise(resolve => setTimeout(resolve, 4000));
-
-    toast({
-      title: "Video Analysis Complete",
-      description: "Drone analysis for the uploaded video is finished.",
-    });
-
-    // For demo, make the uploaded video downloadable after "detection"
-    setProcessedUrl(URL.createObjectURL(file));
-    setIsLoading(false);
+    try {
+      const processedVideo = await detectDronesInVideo(file);
+      setProcessedUrl(URL.createObjectURL(processedVideo));
+      toast.success("Video Analysis Complete", {
+        description: "The processed video returned by the detection service is ready.",
+      });
+    } catch (error) {
+      toast.error("Video analysis unavailable", {
+        description: error instanceof Error ? error.message : "Could not analyze the video.",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleDownload = () => {
@@ -74,24 +82,37 @@ export default function VideoDetection() {
           ) : (
             <div className="space-y-6">
               <div
-                className="border-2 border-dashed border-dome-purple/20 rounded-lg p-8 text-center hover:border-dome-purple/40 transition-colors"
+                role="button"
+                tabIndex={0}
+                className="border-2 border-dashed border-dome-purple/20 rounded-lg p-8 text-center hover:border-dome-purple/40 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dome-purple focus-visible:ring-offset-2 focus-visible:ring-offset-dome-darker"
                 onClick={() => document.getElementById('video-upload')?.click()}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    document.getElementById('video-upload')?.click();
+                  }
+                }}
               >
                 <input
                   type="file"
                   id="video-upload"
                   className="hidden"
-                  accept="video/mp4, video/quicktime"
+                  accept={toAcceptAttribute(ACCEPTED_VIDEO_TYPES)}
                   onChange={handleFileUpload}
                 />
                 <VideoIcon className="h-12 w-12 mx-auto mb-4 text-dome-purple-light" />
                 <p className="text-dome-purple-light mb-2">
-                  Drag and drop or click to upload a video
+                  Click to upload a video
                 </p>
                 <p className="text-sm text-muted-foreground">
                   Supports MP4 and MOV video files
                 </p>
               </div>
+
+              <p className="text-xs text-muted-foreground text-center">
+                Analysis requires the DomeWatch detection service at {API_BASE_URL}, which is not
+                included in this repository.
+              </p>
 
               {uploadedFile && (
                 <div className="p-4 bg-dome-purple/10 rounded-lg flex flex-col gap-2 items-center">

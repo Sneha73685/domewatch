@@ -1,5 +1,6 @@
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useUserRole } from "@/hooks/use-user-role";
 import { Header } from "@/components/dashboard/Header";
 import { Sidebar } from "@/components/dashboard/Sidebar";
 import { StatusCard } from "@/components/dashboard/StatusCard";
@@ -7,39 +8,31 @@ import { ThreatLevel } from "@/components/dashboard/ThreatLevel";
 import { DetectionMap } from "@/components/dashboard/DetectionMap";
 import { SystemStatus } from "@/components/dashboard/SystemStatus";
 import { AlertTimeline } from "@/components/dashboard/AlertTimeline";
-import { Shield, Cpu, Radio, Database, AlertTriangle, User, Eye } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { Shield, Cpu, Radio, AlertTriangle, User, Eye } from "lucide-react";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export default function Dashboard() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [userRole, setUserRole] = useState<string>("operator");
-  
-  useEffect(() => {
-    // Get user role from localStorage
-    const storedRole = localStorage.getItem("userRole");
-    if (storedRole === "operator" || storedRole === "personnel") {
-      setUserRole(storedRole);
-    }
-  }, []);
+  const userRole = useUserRole();
 
   return (
     <div className="flex min-h-screen bg-dome-dark">
       {/* Sidebar for larger screens */}
       <div className="hidden lg:block">
-        <Sidebar userRole={userRole} />
+        <Sidebar />
       </div>
       
       {/* Mobile sidebar */}
       <Sheet open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
-        <SheetContent side="left" className="p-0 w-64 border-dome-purple/10 bg-dome-darker">
-          <Sidebar userRole={userRole} />
+        <SheetContent side="left" className="p-0 w-64 border-dome-purple/10 bg-dome-darker" aria-describedby={undefined}>
+          <SheetTitle className="sr-only">Navigation menu</SheetTitle>
+          <Sidebar />
         </SheetContent>
       </Sheet>
       
       <div className="flex flex-col flex-1">
-        <Header onMenuClick={() => setIsSidebarOpen(true)} userRole={userRole} />
+        <Header onMenuClick={() => setIsSidebarOpen(true)} />
         
         <main className="flex-1 p-4 md:p-6">
           {userRole === "personnel" && (
@@ -116,7 +109,7 @@ export default function Dashboard() {
             </div>
             
             <div className="text-center text-xs text-muted-foreground mt-4">
-              <p>DomeWatch v2.4.0 • {userRole === "operator" ? "Operator Console" : "Monitoring Interface"} • All activity is logged</p>
+              <p>DomeWatch prototype • {userRole === "operator" ? "Operator Console" : "Monitoring Interface"} • Demo data</p>
             </div>
           </div>
         </main>

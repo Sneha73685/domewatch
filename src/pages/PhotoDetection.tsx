@@ -3,68 +3,45 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Image as ImageIcon, Loader, Download } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
+import { ACCEPTED_IMAGE_TYPES, isAcceptedFileType, toAcceptAttribute } from "@/lib/file-validation";
+import { API_BASE_URL, detectDronesInImage } from "@/services/api";
 
 export default function PhotoDetection() {
   const [isLoading, setIsLoading] = useState(false);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
-  // resultUrl is always /result/image after detection (API contract given)
-  const [resultReady, setResultReady] = useState(false);
-  const { toast } = useToast();
+  const [resultUrl, setResultUrl] = useState<string | null>(null);
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
+    // Allow re-selecting the same file after an error.
+    event.target.value = "";
     if (!file) return;
 
-    // Only accept images
-    const validTypes = ['image/jpeg', 'image/png', 'image/gif'];
-    if (!validTypes.includes(file.type)) {
-      toast({
-        title: "Invalid file type",
+    if (!isAcceptedFileType(file, ACCEPTED_IMAGE_TYPES)) {
+      toast.error("Invalid file type", {
         description: "Please upload an image (JPG, PNG, GIF)",
-        variant: "destructive",
       });
       return;
     }
 
     setUploadedFile(file);
-    setResultReady(false);
+    setResultUrl(null);
     handleDetection(file);
   };
 
   const handleDetection = async (file: File) => {
     setIsLoading(true);
 
-    // Prepare FormData for API
-    const formData = new FormData();
-    formData.append("file", file);
-
     try {
-      // Upload file to the fastapi backend
-      const response = await fetch("/predict/image", {
-        method: "POST",
-        body: formData,
+      const result = await detectDronesInImage(file);
+      setResultUrl(result.result_image_url);
+      toast.success("Photo Analysis Complete", {
+        description: `The detection service found ${result.midpoints.length} object(s).`,
       });
-
-      if (response.ok) {
-        // Optionally check for "result_image_url" in response, but we assume /result/image
-        toast({
-          title: "Photo Analysis Complete",
-          description: "Drone analysis for the uploaded photo is finished.",
-        });
-        setResultReady(true);
-      } else {
-        toast({
-          title: "Upload failed",
-          description: "Could not analyze the photo. Please try again.",
-          variant: "destructive",
-        });
-      }
-    } catch (e) {
-      toast({
-        title: "Network error",
-        description: "Failed to upload photo for analysis.",
-        variant: "destructive",
+    } catch (error) {
+      toast.error("Photo analysis unavailable", {
+        description: error instanceof Error ? error.message : "Could not analyze the photo.",
       });
     } finally {
       setIsLoading(false);
@@ -72,12 +49,14 @@ export default function PhotoDetection() {
   };
 
   const handleDownload = () => {
-    // Download from the known result endpoint
+    if (!resultUrl) return;
     const link = document.createElement("a");
-    link.href = "/result/image";
+    link.href = resultUrl;
     link.download = uploadedFile
       ? `detected-${uploadedFile.name.replace(/\.(jpg|jpeg|png|gif)$/i, "")}.jpg`
       : "detection-result.jpg";
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
     document.body.appendChild(link); // Required for FF
     link.click();
     document.body.removeChild(link);
@@ -101,31 +80,44 @@ export default function PhotoDetection() {
           ) : (
             <div className="space-y-6">
               <div
-                className="border-2 border-dashed border-dome-purple/20 rounded-lg p-8 text-center hover:border-dome-purple/40 transition-colors"
+                role="button"
+                tabIndex={0}
+                className="border-2 border-dashed border-dome-purple/20 rounded-lg p-8 text-center hover:border-dome-purple/40 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dome-purple focus-visible:ring-offset-2 focus-visible:ring-offset-dome-darker"
                 onClick={() => document.getElementById('photo-upload')?.click()}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    document.getElementById('photo-upload')?.click();
+                  }
+                }}
               >
                 <input
                   type="file"
                   id="photo-upload"
                   className="hidden"
-                  accept="image/jpeg, image/png, image/gif"
+                  accept={toAcceptAttribute(ACCEPTED_IMAGE_TYPES)}
                   onChange={handleFileUpload}
                 />
                 <ImageIcon className="h-12 w-12 mx-auto mb-4 text-dome-purple-light" />
                 <p className="text-dome-purple-light mb-2">
-                  Drag and drop or click to upload a photo
+                  Click to upload a photo
                 </p>
                 <p className="text-sm text-muted-foreground">
                   Supports JPG, PNG, GIF image files
                 </p>
               </div>
 
+              <p className="text-xs text-muted-foreground text-center">
+                Analysis requires the DomeWatch detection service at {API_BASE_URL}, which is not
+                included in this repository.
+              </p>
+
               {uploadedFile && (
                 <div className="p-4 bg-dome-purple/10 rounded-lg flex flex-col gap-2 items-center">
                   <p className="text-dome-purple-light mb-2">
                     Selected photo: {uploadedFile.name}
                   </p>
-                  {resultReady && (
+                  {resultUrl && (
                     <Button
                       className="flex items-center gap-2 bg-dome-green hover:bg-dome-green/80 text-white"
                       onClick={handleDownload}

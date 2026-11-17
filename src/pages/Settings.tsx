@@ -2,9 +2,9 @@
 import { useState } from "react";
 import { Header } from "@/components/dashboard/Header";
 import { Sidebar } from "@/components/dashboard/Sidebar";
-import { Settings as SettingsIcon, Bell, Shield, Database, Monitor, Users, Save } from "lucide-react";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
+import { Settings as SettingsIcon, Bell, Shield, Database, Save } from "lucide-react";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
@@ -24,8 +24,8 @@ export default function Settings() {
   const [sensitivityValue, setSensitivityValue] = useState([75]);
   
   const handleSaveSettings = () => {
-    toast.success("Settings saved successfully", {
-      description: "Your preferences have been updated"
+    toast.info("Settings not saved", {
+      description: "Settings are not persisted in this prototype."
     });
   };
   
@@ -50,7 +50,8 @@ export default function Settings() {
       
       {/* Mobile sidebar */}
       <Sheet open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
-        <SheetContent side="left" className="p-0 w-64 border-dome-purple/10 bg-dome-darker">
+        <SheetContent side="left" className="p-0 w-64 border-dome-purple/10 bg-dome-darker" aria-describedby={undefined}>
+          <SheetTitle className="sr-only">Navigation menu</SheetTitle>
           <Sidebar activePage="settings" />
         </SheetContent>
       </Sheet>
@@ -97,6 +98,7 @@ export default function Settings() {
                         <p className="text-xs text-muted-foreground">Use dark theme across the application</p>
                       </div>
                       <Switch 
+                        aria-label="Dark Mode"
                         checked={darkModeEnabled} 
                         onCheckedChange={setDarkModeEnabled}
                       />
@@ -111,6 +113,7 @@ export default function Settings() {
                       <div className="flex items-center gap-4">
                         <Slider
                           id="sensitivity"
+                          aria-label="Detection Sensitivity"
                           value={sensitivityValue}
                           onValueChange={setSensitivityValue}
                           max={100}
@@ -131,7 +134,7 @@ export default function Settings() {
                       <div className="flex items-center gap-2">
                         <Input 
                           id="apiKey" 
-                          type="password" 
+                          type="text"
                           value="●●●●●●●●●●●●●●●●●●●●" 
                           readOnly
                           className="bg-dome-dark border-dome-purple/20 text-white"
@@ -140,7 +143,7 @@ export default function Settings() {
                           variant="outline" 
                           className="bg-dome-darker text-dome-purple-light border border-dome-purple/30 hover:bg-dome-purple/10"
                           onClick={() => toast.info("API Key Management", {
-                            description: "Opening secure API key generation interface"
+                            description: "Not available in this prototype."
                           })}
                         >
                           Regenerate
@@ -170,6 +173,7 @@ export default function Settings() {
                         <p className="text-xs text-muted-foreground">Show system alerts and notifications</p>
                       </div>
                       <Switch 
+                        aria-label="Enable Notifications"
                         checked={notificationsEnabled} 
                         onCheckedChange={setNotificationsEnabled}
                       />
@@ -183,6 +187,7 @@ export default function Settings() {
                         <p className="text-xs text-muted-foreground">Play sounds for critical alerts</p>
                       </div>
                       <Switch 
+                        aria-label="Alert Sounds"
                         checked={soundsEnabled} 
                         onCheckedChange={setSoundsEnabled}
                       />
@@ -204,31 +209,41 @@ export default function Settings() {
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="password" className="text-sm font-medium text-white">
+                      <Label htmlFor="currentPassword" className="text-sm font-medium text-white">
                         Update Password
                       </Label>
-                      <div className="flex flex-col gap-2 md:flex-row">
+                      <form
+                        className="flex flex-col gap-2 md:flex-row"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          toast.info("Password not changed", {
+                            description: "Sign-in is simulated in this prototype; there are no stored passwords."
+                          });
+                        }}
+                      >
                         <Input 
                           id="currentPassword" 
                           type="password" 
+                          aria-label="Current password"
+                          autoComplete="current-password"
                           placeholder="Current password" 
                           className="bg-dome-dark border-dome-purple/20 text-white"
                         />
                         <Input 
                           id="newPassword" 
                           type="password" 
+                          aria-label="New password"
+                          autoComplete="new-password"
                           placeholder="New password" 
                           className="bg-dome-dark border-dome-purple/20 text-white"
                         />
                         <Button 
+                          type="submit"
                           className="bg-dome-purple hover:bg-dome-purple/90 text-white"
-                          onClick={() => toast.success("Password updated", {
-                            description: "Your password has been changed successfully"
-                          })}
                         >
                           Update
                         </Button>
-                      </div>
+                      </form>
                     </div>
                     
                     <Separator className="bg-dome-purple/10" />
@@ -244,7 +259,7 @@ export default function Settings() {
                             variant="outline" 
                             className="bg-dome-darker text-dome-purple-light border border-dome-purple/30 hover:bg-dome-purple/10"
                             onClick={() => toast.info("2FA Configuration", {
-                              description: "Opening two-factor authentication setup wizard"
+                              description: "Not available in this prototype."
                             })}
                           >
                             Configure
@@ -274,6 +289,7 @@ export default function Settings() {
                         <p className="text-xs text-muted-foreground">Keep the system up to date</p>
                       </div>
                       <Switch 
+                        aria-label="Automatic Updates"
                         checked={autoUpdateEnabled} 
                         onCheckedChange={setAutoUpdateEnabled}
                       />
@@ -287,6 +303,7 @@ export default function Settings() {
                         <p className="text-xs text-muted-foreground">Send anonymous usage data</p>
                       </div>
                       <Switch 
+                        aria-label="Usage Telemetry"
                         checked={telemetryEnabled} 
                         onCheckedChange={setTelemetryEnabled}
                       />
@@ -329,7 +346,7 @@ export default function Settings() {
             </div>
             
             <div className="text-center text-xs text-muted-foreground mt-4">
-              <p>DomeWatch v2.4.0 • Settings are synced across all devices</p>
+              <p>DomeWatch prototype • Settings are not saved in this demo</p>
             </div>
           </div>
         </main>

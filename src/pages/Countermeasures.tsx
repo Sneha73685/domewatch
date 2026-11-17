@@ -17,6 +17,7 @@ import { Sidebar } from "@/components/dashboard/Sidebar";
 import { Header } from "@/components/dashboard/Header";
 import { useMongoDb } from "@/context/MongoDBContext";
 import { CountermeasureData, getCollection } from "@/lib/mongodb";
+import { useUserRole } from "@/hooks/use-user-role";
 
 const initialCountermeasureTypes = [
   {
@@ -46,19 +47,33 @@ const Countermeasures: React.FC = () => {
   const [activeMeasures, setActiveMeasures] = useState<CountermeasureData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { isConnected, error } = useMongoDb();
+  // Personnel have view-only access (see the dashboard's "Monitoring Mode").
+  const isViewOnly = useUserRole() === "personnel";
+
+  useEffect(() => {
+    if (error) {
+      toast.error("Demo data store unavailable", {
+        description: "Using fallback data instead"
+      });
+    }
+  }, [error]);
 
   // Load countermeasures from database
   useEffect(() => {
     const loadCountermeasures = async () => {
       if (!isConnected) {
-        // If not connected to MongoDB, use initial data
-        setActiveMeasures(
-          initialCountermeasureTypes.map(measure => ({
-            ...measure,
-            isActive: measure.status === "active"
-          }))
-        );
-        setIsLoading(false);
+        // Use the built-in defaults only if the store failed to open; otherwise
+        // stay in the loading state until it connects (avoids showing fallback
+        // data and then replacing it).
+        if (error) {
+          setActiveMeasures(
+            initialCountermeasureTypes.map(measure => ({
+              ...measure,
+              isActive: measure.status === "active"
+            }))
+          );
+          setIsLoading(false);
+        }
         return;
       }
 
@@ -103,7 +118,7 @@ const Countermeasures: React.FC = () => {
     };
 
     loadCountermeasures();
-  }, [isConnected]);
+  }, [isConnected, error]);
 
   const toggleCountermeasure = async (id: number) => {
     // Update state immediately for UI responsiveness
@@ -117,7 +132,7 @@ const Countermeasures: React.FC = () => {
     
     const toggledMeasure = updatedMeasures.find(m => m.id === id);
     toast.info(`${toggledMeasure?.name} ${toggledMeasure?.isActive ? 'Activated' : 'Deactivated'}`, {
-      description: `Countermeasure set to ${toggledMeasure?.isActive ? 'active' : 'inactive'} state`
+      description: "Simulation only: no countermeasure hardware is connected"
     });
 
     // Update in database if connected
@@ -147,7 +162,7 @@ const Countermeasures: React.FC = () => {
     setActiveMeasures(allActivated);
     
     toast.success("All Countermeasures Activated", {
-      description: "Comprehensive drone defense system engaged"
+      description: "Simulation only: no countermeasure hardware is connected"
     });
 
     // Update in database if connected
@@ -180,7 +195,7 @@ const Countermeasures: React.FC = () => {
     setActiveMeasures(allDeactivated);
     
     toast.warning("All Countermeasures Deactivated", {
-      description: "Drone defense system disengaged"
+      description: "Simulation only: no countermeasure hardware is connected"
     });
 
     // Update in database if connected
@@ -221,12 +236,6 @@ const Countermeasures: React.FC = () => {
     );
   }
 
-  if (error) {
-    toast.error("Database Connection Error", {
-      description: "Using fallback data instead"
-    });
-  }
-
   return (
     <div className="flex h-screen">
       <Sidebar activePage="countermeasures" />
@@ -240,16 +249,15 @@ const Countermeasures: React.FC = () => {
             </h1>
             
             <div className="space-x-2">
-              {!isConnected && (
-                <div className="px-3 py-1 bg-yellow-800/30 text-yellow-400 text-xs rounded-md inline-flex items-center mr-2">
-                  <AlertTriangle className="h-3 w-3 mr-1" />
-                  Using Local Data
-                </div>
-              )}
+              <div className="px-3 py-1 bg-yellow-800/30 text-yellow-400 text-xs rounded-md inline-flex items-center mr-2">
+                <AlertTriangle className="h-3 w-3 mr-1" />
+                {isViewOnly ? "View-only • Simulation" : "Simulation • No hardware connected"}
+              </div>
               
               <Button 
                 variant="default" 
                 onClick={activateAllCountermeasures}
+                disabled={isViewOnly}
                 className="bg-dome-green hover:bg-dome-green/80"
               >
                 <PlayCircle className="mr-2" /> Activate All
@@ -257,6 +265,7 @@ const Countermeasures: React.FC = () => {
               <Button 
                 variant="destructive" 
                 onClick={deactivateAllCountermeasures}
+                disabled={isViewOnly}
                 className="bg-dome-red hover:bg-dome-red/80"
               >
                 <PauseCircle className="mr-2" /> Deactivate All
@@ -301,6 +310,7 @@ const Countermeasures: React.FC = () => {
                     )}
                     <Button 
                       onClick={() => toggleCountermeasure(measure.id)}
+                      disabled={isViewOnly}
                       variant={measure.isActive ? "destructive" : "default"}
                       size="sm"
                       className="w-full"
