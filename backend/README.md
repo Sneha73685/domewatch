@@ -8,10 +8,12 @@ Requires Python 3.12. All commands run from `backend/`.
 
 ```bash
 python3.12 -m venv .venv
-.venv/bin/pip install -r requirements.txt        # add -dev to also install test tools
+.venv/bin/pip install -r requirements.txt        # runtime only
+.venv/bin/pip install -r requirements-dev.txt    # runtime + pytest and httpx, for the tests
+.venv/bin/pip check
 ```
 
-Restore the checkpoint to `models/best.pt` as described in [PROVENANCE.md](models/PROVENANCE.md#restoring-the-checkpoint).
+Restore the checkpoint to `models/best.pt` and verify its SHA-256 as described in [PROVENANCE.md](models/PROVENANCE.md#restoring-the-checkpoint). The file is git-ignored and must not be committed. The full walkthrough, including the frontend, is [docs/setup-and-installation.md](../docs/setup-and-installation.md).
 
 ## Run
 
@@ -21,7 +23,14 @@ Restore the checkpoint to `models/best.pt` as described in [PROVENANCE.md](model
 
 The model is loaded once at startup, its SHA-256 is verified, and one warm-up inference runs. If any of this fails, the service still starts in **degraded mode**: `GET /api/health` reports `"status": "degraded"` with the reason, and detection endpoints return `503`.
 
-Interactive API docs: <http://127.0.0.1:8000/docs>.
+Check it:
+
+```bash
+curl http://127.0.0.1:8000/api/health
+# {"status":"ok","model_loaded":true,"device":"mps","error":null}
+```
+
+Interactive API docs: <http://127.0.0.1:8000/docs>. The service has no authentication; keep it bound to `127.0.0.1`.
 
 ### Configuration (environment variables, all optional)
 
@@ -55,5 +64,7 @@ Errors are `{detail}` with status `400` (file cannot be decoded), `413` (over th
 .venv/bin/python -m pytest                 # everything
 .venv/bin/python -m pytest -m "not model"  # no checkpoint or research project needed
 ```
+
+CI runs `pytest -m "not model"` on Python 3.12 (`.github/workflows/ci.yml`); it never downloads or trains a model.
 
 Tests marked `model` load the real checkpoint and compare detections against the research project's own inference wrapper. They are skipped when the checkpoint, or the research project at `../../uav-detection-research` (override with `DOMEWATCH_RESEARCH_ROOT`), is unavailable. They only read the research project.

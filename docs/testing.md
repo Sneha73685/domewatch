@@ -1,10 +1,12 @@
 # Testing
 
-DomeWatch's front end has an automated test suite (123 tests in 19 files) and a GitHub Actions workflow that runs it on every push to `main` and every pull request.
+DomeWatch has two automated test suites: the **frontend** (Vitest, 208 tests in 25 files) and the **detection backend** (pytest, 47 tests in 3 files). A GitHub Actions workflow runs both on every push to `main` and every pull request; the backend job runs only the tests that do not need the model checkpoint.
 
-> **Scope.** The tests exercise the React application in a simulated browser (jsdom). The camera, the network and the detection service are **mocked**. A passing suite shows that the UI handles those APIs correctly; it does **not** show that any camera, RF hardware or detection backend works. No detection backend is included in this repository.
+> **Scope.** Frontend tests exercise the React application in a simulated browser (jsdom), with the camera, the network and the detection backend **mocked**: they show the console handles those APIs correctly, not that a camera or the model works. Backend API tests use a fake detector. Only the 4 `model`-marked backend tests run the real YOLOv8s checkpoint. Real camera, image and video detection in a browser were verified manually. Nothing tests RF hardware, because none is integrated.
 
-## Commands
+## Frontend
+
+### Commands
 
 | Command | What it does |
 |---|---|
@@ -18,7 +20,7 @@ Run a single file or test by name: `npx vitest run src/pages/PhotoDetection.test
 
 > `npx tsc --noEmit` on its own checks **nothing** in this repository: the root `tsconfig.json` only references `tsconfig.app.json` and `tsconfig.node.json`. Use `npm run typecheck`.
 
-## Tooling
+### Tooling
 
 | Package | Purpose |
 |---|---|
@@ -36,7 +38,7 @@ Run a single file or test by name: `npx vitest run src/pages/PhotoDetection.test
 
 **Node.js:** 22.13+ (jsdom 29 and jest-dom 6.9 require Node 22). On Node 25+, the test workers run with `--no-experimental-webstorage`, because Node's experimental global `localStorage` would otherwise shadow jsdom's (see `vitest.config.ts`).
 
-## Layout and conventions
+### Layout and conventions
 
 - Tests live next to the code they cover: `Foo.tsx` → `Foo.test.tsx`.
 - `src/test/setup.ts` loads jest-dom matchers and the app's i18n configuration, adds minimal stand-ins for browser APIs jsdom lacks (`matchMedia`, `ResizeObserver`, pointer capture, `scrollIntoView`), and resets the DOM, `localStorage` and the theme class after each test.
@@ -46,43 +48,49 @@ Run a single file or test by name: `npx vitest run src/pages/PhotoDetection.test
 - The mock database is module-level state; tests that change it load fresh modules (`vi.resetModules()`) so they cannot affect each other.
 - Test files are excluded from Tailwind's `content` scan so words in tests cannot generate CSS.
 
-### What is mocked
+#### What is mocked
 
 | Dependency | How | Where |
 |---|---|---|
-| Detection service (`fetch`) | `vi.stubGlobal("fetch", …)` returning `Response` objects, rejections or never-settling promises | `services/api.test.ts`, Photo/Video page tests |
-| Camera (`navigator.mediaDevices.getUserMedia`) | Stub returning a fake stream whose track records `stop()` calls, or rejecting with `NotAllowedError` | `CameraDetection.test.tsx` |
+| Detection backend (`fetch`) | `vi.stubGlobal("fetch", …)` returning `Response` objects, rejections or never-settling promises | `services/api.test.ts`, Detection, Photo, Video and Camera page tests |
+| Camera (`navigator.mediaDevices.getUserMedia`) | Stub returning a fake stream whose track records `stop()` calls, or rejecting with `NotAllowedError`; frame capture and timers are faked | `CameraDetection.test.tsx` |
 | Object URLs | `URL.createObjectURL` / `revokeObjectURL` stubs (jsdom does not implement them) | `VideoDetection.test.tsx` |
 | Data-store failure | `vi.doMock("@/lib/mongodb")` with a rejecting `connectToDatabase` | `Countermeasures.test.tsx` |
 | Environment variable | `vi.stubEnv("VITE_API_BASE_URL", …)` | `services/api.test.ts` |
 
-## What is tested
+### What is tested
 
 | File | Tests | Behaviour covered |
 |---|---|---|
-| `App.test.tsx` | 4 | Analytics loads on demand behind a loading state; eager routes render immediately; unknown routes show 404; the app still renders when browser storage is unavailable |
+| `App.test.tsx` | 8 | Analytics loads on demand behind a loading state; the four detection routes keep their paths and select the right sidebar entry; 404; rendering when browser storage is unavailable |
+| `branding.test.ts` | 4 | DomeWatch favicons, title and description; no Lovable branding in metadata or public assets |
 | `components/LazyRoute.test.tsx` | 3 | Loading indicator, loaded page, recovery message when a page fails to download |
-| `hooks/use-user-role.test.ts` | 7 | Default role, valid/invalid stored values, storage exceptions, set/clear, hook |
-| `components/ThemeProvider.test.tsx` | 6 | Default, restore, invalid stored value, switching updates `<html>` class and storage, unreadable storage falls back to the default, unwritable storage still allows switching |
-| `services/api.test.ts` | 12 | Base URL default and override, request shape, relative/absolute result URLs, missing midpoints, unreachable service, JSON `detail` errors, non-JSON errors, malformed success responses, video endpoint |
-| `lib/file-validation.test.ts` | 11 | Accepted/rejected image and video MIME types, MIME vs file name, `accept` attribute values |
-| `i18n/config.test.ts` | 11 | Same keys and non-empty values in en/hi/mr, switching, fallback to English, saving and restoring the chosen language, rejecting unsupported or unreadable stored values |
-| `lib/mongodb.test.ts` | 7 | Seed data, synchronous `find()` cursor (regression), filters, persistence, `bulkWrite`, new collections |
-| `components/auth/LoginForms.test.tsx` | 7 | Labelled inputs and autocomplete, simulated sign-in delay, stored role, confirmation, honest copy, `?type=` tab selection, navigation to dashboard |
+| `components/ThemeProvider.test.tsx` | 6 | Default, restore, invalid stored value, switching, unreadable/unwritable storage |
 | `components/ThemeLanguageControls.test.tsx` | 3 | Theme toggle, language menu (choice saved), keyboard operation |
-| `pages/Countermeasures.test.tsx` | 8 | Loads store data (regression), no dead mobile-menu button (regression), simulation badge, toggle/activate-all/deactivate-all, persistence across visits, personnel view-only, store failure with a single notification |
-| `pages/PhotoDetection.test.tsx` | 7 | Service-dependency notice, invalid type, loading state, unreachable service, service error message, success count and download URL, keyboard file picker |
-| `pages/VideoDetection.test.tsx` | 4 | No fake success when unavailable, invalid type, loading → processed result, object-URL release |
-| `pages/CameraDetection.test.tsx` | 4 | Preview-only notice, start/stop, camera released on leaving the page (regression), permission denied |
-| `pages/Dashboard.test.tsx` | 9 | Operator vs personnel rendering and navigation, no dead links (regression), demo-data labelling, brand links, icon-button names, mobile navigation dialog has a name and raises no accessibility errors, sign-out |
-| `pages/Detection.test.tsx` | 7 | Unavailable actions say so, honest webcam copy, navigation to media pages |
-| `pages/Alerts.test.tsx` | 6 | Resolving an alert updates it locally and says it is not saved; Resolve only for open alerts; Respond, Details, history and export report "not available" |
+| `components/auth/LoginForms.test.tsx` | 7 | Labelled inputs, simulated sign-in delay, stored role, honest copy, `?type=` tab selection, navigation |
+| `components/dashboard/Header.test.tsx` | 2 | Notifications labelled as demo data; Profile marked coming soon; Settings link |
+| `components/dashboard/Sidebar.test.tsx` | 10 | Grouped Detection section at the existing routes, keyboard expand/collapse, every entry resolves, personnel restrictions |
+| `components/detection/DetectionOverlay.test.tsx` | 3 | Boxes in source-pixel coordinates, `object-fit: cover` for the camera, nothing rendered without a valid size |
+| `hooks/use-user-role.test.ts` | 7 | Default role, valid/invalid stored values, storage exceptions, set/clear, hook |
+| `i18n/config.test.ts` | 11 | Same keys in en/hi/mr, switching, fallback, saving and restoring the language |
+| `lib/detection.test.ts` | 13 | Video timestamp lookup (before first sample, between samples, hold time, seeking backwards), hold-time formula, label/time/device formatting |
+| `lib/file-validation.test.ts` | 11 | Accepted/rejected image and video MIME types, `accept` attribute values |
+| `lib/mongodb.test.ts` | 7 | Seed data, synchronous `find()` cursor (regression), filters, persistence, `bulkWrite` |
+| `services/api.test.ts` | 25 | Base URL, request shape for each endpoint, response validation, every error kind (unreachable, 400, 413, 422, 503, other, malformed), FastAPI `detail` formats, abort pass-through |
+| `pages/Detection.test.tsx` | 13 | Live backend status (connected, degraded with reason, unreachable), model and device display, demo labelling of RF/threat cards, unavailable actions, navigation |
+| `pages/PhotoDetection.test.tsx` | 11 | Invalid type, loading state, boxes with class, confidence and timing, zero detections, unreachable backend and 503/413/400 messages, preview release, keyboard file picker |
+| `pages/CameraDetection.test.tsx` | 16 | Start/stop releases the camera (also on leaving the page and when access is granted after the page closed); camera error messages; JPEG frame sent and overlaid; never more than one request in flight; request-rate limit; slow retries while unreachable; model-unavailable reason then recovery; no capture while the tab is hidden; stopping cancels the request in flight |
+| `pages/VideoDetection.test.tsx` | 10 | Invalid type; unreachable, 503, 413 and 400 errors; original file played with an overlay (no processed video); boxes follow seeking and playback, loop stops when paused; video and loop released on leaving or replacing |
+| `pages/Countermeasures.test.tsx` | 8 | Loads store data, simulation badge, toggles, persistence across visits, personnel view-only, store failure |
+| `pages/Dashboard.test.tsx` | 9 | Operator vs personnel views, no dead links, demo-data labelling, mobile navigation dialog, sign-out |
+| `pages/Landing.test.tsx` | 8 | Every *Access System* button opens the login page; no other interactive controls |
+| `pages/Alerts.test.tsx` | 6 | Local *Resolve*, not-saved notice, unavailable actions |
 | `pages/Analytics.test.tsx` | 3 | Sections and demo-data label; Filters and Export report "not available" |
-| `pages/Settings.test.tsx` | 4 | Named switches and slider, local toggling, "not saved" notice, password form submit and autocomplete |
+| `pages/Settings.test.tsx` | 4 | Named switches and slider, local toggling, "not saved" notice, password form |
 
 ### Do the tests catch regressions?
 
-During Milestones 4 and 5, seven previously fixed bugs were temporarily reintroduced, one at a time, and the suite was run against each:
+During the earlier maintenance phase (Milestones 4 and 5), seven previously fixed bugs were temporarily reintroduced, one at a time, and the suite was run against each:
 
 | Reintroduced bug | Failing tests |
 |---|---|
@@ -96,22 +104,43 @@ During Milestones 4 and 5, seven previously fixed bugs were temporarily reintrod
 
 The suite also passed with five different shuffled orders (`--sequence.shuffle`), without file parallelism, and on repeated runs.
 
-## Coverage
+### Coverage
 
-`npm run test:coverage` (after the acceptance corrections, excluding generated `components/ui/*` primitives and test files; Milestone 5 figures in brackets):
+`npm run test:coverage` (excluding generated `components/ui/*` primitives and test files), measured at the end of the YOLOv8 restoration:
 
 | Metric | Coverage |
 |---|---|
-| Statements | 83.1% (82.9%) |
-| Branches | 82.6% (82.5%) |
-| Functions | 75.5% (75.2%) |
-| Lines | 83.1% (83.0%) |
+| Statements | 92.2% |
+| Branches | 88.2% |
+| Functions | 92.0% |
+| Lines | 93.0% |
 
-Fully covered: `services/api.ts`, `hooks/use-user-role.ts`, `lib/file-validation.ts`, `i18n/config.ts`, both login forms, `App.tsx` routing. Not covered by tests: the static `Landing` and `Operators` pages and `Logo` (hard-coded content with no logic), and parts of the `Header`/`Sidebar` dropdown actions. No coverage threshold is enforced yet.
+No coverage threshold is enforced.
+
+## Backend
+
+Run from `backend/` after installing `requirements-dev.txt` (see [setup-and-installation.md](setup-and-installation.md#3-backend-environment)):
+
+```bash
+.venv/bin/python -m pytest                   # all tests
+.venv/bin/python -m pytest -m "not model"    # no checkpoint or research project needed
+```
+
+| File | Tests | Needs checkpoint | Behaviour covered |
+|---|---|---|---|
+| `tests/test_api.py` | 25 | No | Health and model contracts, degraded mode (503 with reason), image and video response contracts, threshold pass-through and validation, missing/undecodable/oversized uploads (400/413/422), temporary video files cleaned up, even frame sampling, inference off the event loop, CORS allow-list |
+| `tests/test_detector.py` | 18 | No | Settings and `DOMEWATCH_*` parsing, missing checkpoint and hash mismatch rejected, device selection, model called exactly like the research wrapper, concurrent predictions serialised, image decoding to BGR for several formats, garbage rejected |
+| `tests/test_model_parity.py` | 4 | **Yes** (`model` marker) | Local checkpoint is byte-identical to the research checkpoint; loaded model identity; detections and the image endpoint match the research project's inference wrapper on research test-split images |
+
+`tests/conftest.py` provides a fake detector so API tests run without PyTorch loading a model. The `model` tests skip themselves when `backend/models/best.pt` or the sibling `uav-detection-research` project (override with `DOMEWATCH_RESEARCH_ROOT`) is missing; they only read the research project.
+
+A `StarletteDeprecationWarning` about `httpx` in `TestClient` is expected and harmless.
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on pushes to `main` and on pull requests, on Node 22 and Node 24:
+`.github/workflows/ci.yml` runs on pushes to `main` and on pull requests, with read-only repository permissions, cancellation of superseded runs and no deployment step or secrets.
+
+**Frontend** job, on Node 22 and Node 24:
 
 1. `npm ci` (with npm caching via `actions/setup-node`)
 2. `npm run typecheck`
@@ -119,11 +148,16 @@ Fully covered: `services/api.ts`, `hooks/use-user-role.ts`, `lib/file-validation
 4. `npm run test:coverage`
 5. `npm run build`
 
-The workflow has read-only repository permissions, cancels superseded runs, and has no deployment step.
+**Backend** job, on Python 3.12:
+
+1. Install CPU-only `torch`/`torchvision` from the PyTorch CPU index (avoids multi-GB CUDA downloads), then `requirements-dev.txt` (pip caching enabled)
+2. `pip check`
+3. `pytest -m "not model"`
+
+The backend job does not download, train or need the checkpoint, and does not need the research project.
 
 ## Known gaps
 
-- No end-to-end browser tests; jsdom does not perform layout, so visual regressions are not detected.
-- No tests against a real detection service (none exists in this repository).
-- The static Landing and Operators pages are untested.
-- jsdom has no layout, so Recharts draws charts at zero size in tests; chart rendering was verified in headless Chrome instead (see [bundle-analysis.md](bundle-analysis.md)).
+- No automated end-to-end browser tests; camera, image and video detection against the real model were verified manually in a browser.
+- jsdom does not perform layout, so visual regressions are not detected, and Recharts draws charts at zero size in tests.
+- The real-model parity tests need the private checkpoint and the research project, so they do not run in CI.

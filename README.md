@@ -4,38 +4,40 @@
 
 [![CI](https://github.com/Sneha73685/domewatch/actions/workflows/ci.yml/badge.svg)](https://github.com/Sneha73685/domewatch/actions/workflows/ci.yml)
 
-DomeWatch is a modular, portable anti-drone security concept that combines AI-based visual detection, RF signal analysis and targeted countermeasures with multilingual operator communication. It was built for **Maha Hackathon 1.0** (theme: *Use of Drones in Disaster Management*), where it placed **Runner-Up**, and went on to win the **Bharat Shiksha Expo Hackathon**.
+DomeWatch is a working **anti-drone security prototype**: a React operator console connected to a FastAPI backend that runs a **YOLOv8s UAV detector** on uploaded images, uploaded videos and a live browser camera. It was first built for **Maha Hackathon 1.0** (theme: *Use of Drones in Disaster Management*), where it placed **Runner-Up**, and went on to win the **Bharat Shiksha Expo Hackathon**.
 
-This repository contains the **DomeWatch operator console**, a React web application, and **Indian-language translation experiments**. Several capabilities from the original vision appear in the console as clearly labelled **simulations** and are not implemented here; see [What is implemented](#what-is-implemented).
+Visual detection is real. RF monitoring, threat analysis, countermeasures and most dashboard figures are **simulated demonstrations**, labelled as such in the console. DomeWatch is a prototype, not a deployable defence system; see [Feature status](#feature-status).
 
 ---
 
 ## Contents
 
-- [Problem statement](#problem-statement)
-- [Vision](#vision)
-- [What is implemented](#what-is-implemented)
-- [Screenshots](#screenshots)
-- [Technology stack](#technology-stack)
+- [Motivation](#motivation)
+- [The DomeWatch concept](#the-domewatch-concept)
+- [Feature status](#feature-status)
+- [Detection workflows](#detection-workflows)
+- [The detection model](#the-detection-model)
 - [Architecture](#architecture)
+- [Technology stack](#technology-stack)
 - [Getting started](#getting-started)
 - [Testing](#testing)
+- [Screenshots](#screenshots)
 - [Hackathon achievements](#hackathon-achievements)
 - [Team](#team)
-- [Known limitations](#known-limitations)
-- [Future improvements](#future-improvements)
+- [Limitations](#limitations)
+- [Future work](#future-work)
 - [Documentation](#documentation)
 - [License](#license)
 
 ---
 
-## Problem statement
+## Motivation
 
 Low-cost consumer drones are easy to buy and fly. Restricted and sensitive areas — borders, airports, critical infrastructure, public events and disaster zones — need a way to **detect unauthorised drones early**, **assess the threat** and **respond proportionately** without disrupting legitimate communications. In disaster-management operations, unauthorised drones can also obstruct rescue and relief work. Existing counter-drone systems tend to be expensive, fixed-site and military-oriented, leaving civilian and disaster-management users underserved.
 
-## Vision
+## The DomeWatch concept
 
-The DomeWatch concept sets out to:
+The original DomeWatch design set out to:
 
 1. Detect drones visually with a YOLOv8 object-detection model.
 2. Fuse AI vision with RF signal analysis for more reliable detection.
@@ -44,154 +46,193 @@ The DomeWatch concept sets out to:
 5. Communicate with operators in Indian languages (for example Hindi and Marathi) via Bhashini.
 6. Serve civilian security and disaster-management use cases.
 
-See [docs/project-background.md](docs/project-background.md) for the full background.
+This repository implements the first item end to end and presents the rest of the operator experience as a clearly labelled demonstration. See [docs/project-background.md](docs/project-background.md) for the full background.
 
-## What is implemented
+## Feature status
 
-| Area | Status in this repository |
+### ✅ Implemented
+
+| Capability | Where |
 |---|---|
-| Operator console UI: landing, login, dashboard, detection, countermeasures, alerts, analytics, operators, settings | ✅ Implemented (front end) |
-| Operator and Authorized Personnel views (personnel are view-only) | ✅ Implemented in the UI (not access control) |
-| Dark/light theme, remembered between visits | ✅ Implemented |
-| UI language choice (English / हिंदी / मराठी), remembered between visits | 🟡 Partial: the selector works, but no application text is translated yet, so switching language does not change what is shown |
-| Photo and video detection | 🟡 Partial: files are sent to an external detection service (configurable URL) that is **not included** here; the pages say so |
-| Webcam | 🟡 Partial: live preview only; no detection runs on the feed |
-| YOLOv8 detection model and backend | ❌ Not in this repository (see [Known limitations](#known-limitations)) |
-| Dashboard metrics, map, alerts, analytics, operator list | 🔵 Simulated: sample data, labelled as demo data in the UI |
-| Countermeasures (jamming, geofencing, interception) | 🔵 Simulated: in-memory toggles, labelled "Simulation • No hardware connected" |
-| Sign-in | 🔵 Simulated: any values are accepted, as the login screen states |
-| Indian-language translation with IndicTrans2 | 🧪 Standalone Python experiment, not connected to the app |
-| RF signal analysis, edge deployment, Bhashini API | 📋 Planned |
+| YOLOv8s UAV visual detection served by a local FastAPI backend | `backend/` |
+| Image upload and inference, with boxes drawn over the image | `/photo-detection` |
+| Live browser-camera inference, one frame at a time | `/camera-detection` |
+| Uploaded-video analysis with overlays synchronised to the playback timestamp | `/video-detection` |
+| Backend health and model status (backend state, model, device, classes) | `/detection`, `GET /api/health`, `GET /api/model` |
+| Per-detection confidence, inference time and detection counts | All three detection pages |
+| Operator console: landing, sign-in screen, dashboard, navigation, dark/light theme, responsive layout | `src/` |
 
-The feature-by-feature breakdown is in [docs/features-and-status.md](docs/features-and-status.md).
+### 🔵 Simulated / demonstration
 
-## Screenshots
-
-Captured from the production build of this repository (operator view). Figures shown are the app's built-in demo data.
-
-| | |
+| Capability | What actually happens |
 |---|---|
-| ![Landing page](docs/screenshots/landing.png) **Landing page** | ![Login](docs/screenshots/login.png) **Sign-in (simulated)** |
-| ![Dashboard](docs/screenshots/dashboard.png) **Operator dashboard** | ![Detection systems](docs/screenshots/detection.png) **Detection systems** |
-| ![Countermeasures](docs/screenshots/countermeasures.png) **Countermeasures (simulation)** | ![Analytics](docs/screenshots/analytics.png) **Analytics** |
+| RF monitoring | Demo values on the Detection overview; actions are disabled |
+| Threat analysis | Demo values; no classification beyond the visual UAV class |
+| Countermeasures (jamming, geofencing, interception) | In-memory toggles, labelled "Simulation • No hardware connected" |
+| Dashboard statistics, threat level, surveillance map | Hard-coded or randomly animated sample data, labelled "Demo data" |
+| Alerts and analytics | Sample data; changes are not saved |
+| Sign-in and Operator / Authorized Personnel roles | Any input is accepted; the role only changes the UI, it is not access control |
+| Operator management and settings | Static lists; most actions report "Coming soon" / "Not available" |
 
-## Technology stack
+### ❌ Not implemented
 
-**Web application**
+- RF signal detection hardware integration.
+- RF jamming or any other countermeasure hardware.
+- Autonomous or operational defence of any kind.
+- Production-grade deployment, authentication and security hardening.
+- Detection logging, persistence, or alerting (SMS / email / siren).
+- Bhashini integration and translated UI text (the language selector exists, but no text is translated yet).
+- Offline edge-hardware packaging.
 
-| Concern | Technology |
-|---|---|
-| Language | TypeScript (strict mode) |
-| UI | React 18, shadcn/ui (Radix UI), lucide-react icons |
-| Build and dev server | Vite 5 with `@vitejs/plugin-react-swc` |
-| Routing | React Router 6 (Analytics page lazy-loaded) |
-| Styling | Tailwind CSS 3, `tailwindcss-animate` |
-| Notifications | sonner |
-| Charts | Recharts |
-| Internationalisation | i18next, react-i18next |
-| Testing | Vitest, React Testing Library, user-event, jest-dom, jsdom |
-| Linting | ESLint 9, typescript-eslint |
-| CI | GitHub Actions |
-| Scaffolding | Lovable (`lovable-tagger` development plugin) |
+`bhasini_translate/` holds standalone IndicTrans2 translation experiments that are not connected to the app. The full feature-by-feature breakdown is in [docs/features-and-status.md](docs/features-and-status.md).
 
-**Translation experiments** (`bhasini_translate/`): Python 3, PyTorch, Hugging Face `transformers`, AI4Bharat IndicTrans2 and IndicTransToolkit.
+## Detection workflows
 
-**Not in this repository:** the Python detection backend, Ultralytics YOLOv8 code, model weights and any database server.
+All three workflows send media from the browser to the backend at `VITE_API_BASE_URL` (default `http://localhost:8000`) and draw the returned boxes as an SVG overlay on top of the original media. Box coordinates are in source-image pixels, so the overlay scales with the picture.
+
+- **Image** — choose a JPG, PNG or GIF. The image is posted to `POST /api/detect/image`; the page shows the image with boxes, each detection's class and confidence, and the inference time.
+- **Live camera** — the browser opens the camera (`getUserMedia`) and keeps ownership of it; the backend never touches a camera. Frames are captured as JPEG and sent **one at a time**: the next frame is captured only after the previous result arrives, at most five per second. A slow backend lowers the frame rate rather than building a queue. Boxes show the most recent result and may lag slightly behind the live picture.
+- **Video** — choose an MP4 or MOV. The backend samples up to 300 frames evenly across the video and returns per-frame detections with timestamps. The browser plays **your original file** and, as it plays or seeks, overlays the detections of the sampled frame on screen at that moment. No video is re-encoded.
+
+## The detection model
+
+DomeWatch serves an existing checkpoint from the author's UAV detection research project: **YOLOv8s, one class (`UAV`)**, trained on the DUT Anti-UAV detection subset. It was not trained or modified for DomeWatch. The weights file is **not committed**; the backend only loads a file whose SHA-256 matches the pinned value. Provenance, training details and restoration steps: [backend/models/PROVENANCE.md](backend/models/PROVENANCE.md).
+
+Detections shown in the console are a qualitative demonstration, not an accuracy measurement. The model's evaluated metrics live in the research project and are not restated here.
 
 ## Architecture
 
 ```
-┌──────────────────────────── Browser ─────────────────────────────┐
-│ React single-page app (Vite)                                     │
-│  ├─ React Router: 13 routes (src/App.tsx); Analytics lazy-loaded │
-│  ├─ ThemeProvider: dark/light, saved in localStorage             │
-│  ├─ i18next: en / hi / mr, choice saved in localStorage          │
-│  ├─ useUserRole: operator / personnel view (UI only)             │
-│  ├─ MongoDBProvider → in-memory mock data store                  │
-│  └─ Pages: demo data and labelled simulations                    │
-│  Photo/Video detection ─► src/services/api.ts ────┐              │
-└───────────────────────────────────────────────────┼──────────────┘
-                                                    ▼
-         Detection service at VITE_API_BASE_URL (not in this repository)
-
-bhasini_translate/   standalone Python IndicTrans2 experiments
+Browser (React console, Vite dev server :8080)
+  │  Image / Video / Camera pages capture or upload media
+  ▼
+src/services/api.ts   typed client, response validation, error kinds
+  │  HTTP, multipart/form-data (CORS)
+  ▼
+FastAPI backend :8000 (backend/domewatch_api)
+  │  decode image (OpenCV) / sample video frames
+  ▼
+YOLOv8s detector   loaded once, SHA-256 verified, one prediction at a time
+  │
+  ▼
+JSON detections  {x1, y1, x2, y2, confidence, class_name} in source pixels
+  │
+  ▼
+DetectionOverlay (SVG) over the image, live camera or playing video
 ```
 
-The app runs entirely in the browser, with no server of its own. Details, including the API a detection backend must provide, are in [docs/architecture.md](docs/architecture.md).
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/health` | `ok` or `degraded` (with the reason), model loaded, device |
+| `GET /api/model` | Architecture, classes, checkpoint SHA-256, Ultralytics version, defaults |
+| `POST /api/detect/image` | Detections for one image (also used for camera frames) |
+| `POST /api/detect/video` | Detections for frames sampled across a video, with timestamps |
+
+If the checkpoint is missing or its hash does not match, the backend still starts in **degraded mode**: health reports why and the detection endpoints return `503`, which the console shows as "model unavailable". Details: [docs/architecture.md](docs/architecture.md) and [backend/README.md](backend/README.md).
 
 <details>
 <summary>Repository structure</summary>
 
 ```
 .
-├── index.html                  # Vite HTML entry
-├── package.json                # npm scripts and dependencies
-├── vite.config.ts              # Dev server (port 8080) and "@" alias
-├── vitest.config.ts            # Test runner configuration
-├── tailwind.config.ts          # Theme incl. DomeWatch colour palette
-├── components.json             # shadcn/ui configuration
-├── .env.example                # Documents VITE_API_BASE_URL
-├── .github/workflows/ci.yml    # CI: type-check, lint, tests, build
-├── public/                     # Favicon, logo, robots.txt
+├── backend/                    # FastAPI detection backend (Python 3.12)
+│   ├── domewatch_api/          # App, settings, detector, media decoding, schemas
+│   ├── models/PROVENANCE.md    # Checkpoint identity and restore steps (best.pt is git-ignored)
+│   ├── tests/                  # pytest; `model`-marked tests need the real checkpoint
+│   ├── requirements.txt        # Pinned runtime dependencies
+│   └── requirements-dev.txt    # + pytest, httpx
 ├── src/
-│   ├── main.tsx, App.tsx       # Bootstrap and routes
-│   ├── pages/                  # One file per route
-│   ├── components/             # dashboard/, auth/, ui/ (shadcn), LazyRoute, theme and language controls
-│   ├── services/api.ts         # Detection-service client
-│   ├── hooks/                  # use-user-role
-│   ├── context/, lib/          # Mock data store, file validation, utilities
-│   ├── i18n/                   # Translations and language persistence
-│   ├── test/                   # Test setup and render helper
-│   └── **/*.test.ts(x)         # Tests, next to the code they cover
-├── bhasini_translate/          # IndicTrans2 translation experiments (Python)
-├── Drone-Detection-YOLOv8x     # Empty submodule pointer (see limitations)
+│   ├── pages/                  # One file per route (detection pages included)
+│   ├── components/detection/   # DetectionOverlay, DetectionList
+│   ├── components/             # dashboard/, auth/, ui/ (shadcn), theme and language controls
+│   ├── services/api.ts         # Detection backend client
+│   ├── lib/                    # detection helpers, file validation, mock data store
+│   └── **/*.test.ts(x)         # Vitest tests next to the code they cover
+├── .github/workflows/ci.yml    # Frontend and backend CI
+├── .env.example                # VITE_API_BASE_URL
+├── bhasini_translate/          # Standalone IndicTrans2 experiments
+├── Drone-Detection-YOLOv8x     # Legacy empty submodule pointer (unused)
 └── docs/                       # Documentation and screenshots
 ```
 
 </details>
 
+## Technology stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | TypeScript (strict), React 18, Vite 5, React Router 6, Tailwind CSS 3, shadcn/ui (Radix UI), lucide-react, sonner, Recharts, i18next |
+| Backend | Python 3.12, FastAPI, Uvicorn, python-multipart |
+| Detection | Ultralytics 8.4.120 (YOLOv8s), PyTorch 2.13, OpenCV, NumPy, Pillow |
+| Testing | Vitest, React Testing Library, jsdom (frontend); pytest, FastAPI TestClient (backend) |
+| Tooling | ESLint 9, typescript-eslint, GitHub Actions; scaffolded with Lovable (`lovable-tagger`) |
+
+Inference runs on Apple Silicon (MPS), NVIDIA (CUDA) or CPU, whichever is available first.
+
 ## Getting started
 
-**Prerequisites:** Node.js 22.13 or newer (22 or 24 LTS) with npm, and a modern browser. The webcam preview needs camera permission and `localhost` or HTTPS.
+**Prerequisites:** Node.js 22.13+ (22 or 24 LTS) with npm, **Python 3.12**, Git, a modern browser. The camera page needs camera permission and `localhost` or HTTPS.
+
+The step-by-step guide, including troubleshooting, is [docs/setup-and-installation.md](docs/setup-and-installation.md). The short version:
 
 ```bash
 git clone https://github.com/Sneha73685/domewatch.git
 cd domewatch
-npm ci
-npm run dev
+
+# 1. Backend
+cd backend
+python3.12 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt     # runtime + test dependencies
+
+# 2. Restore the checkpoint (not in Git) and verify it
+#    see backend/models/PROVENANCE.md#restoring-the-checkpoint
+shasum -a 256 models/best.pt
+# must print 01d36669adb95292453253905c34632a5619b42a4f6730beefb3460b5ea7705e
+
+# 3. Start the API (keep this terminal open)
+.venv/bin/uvicorn domewatch_api.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open **http://localhost:8080**. On the login page choose **Operator** or **Authorized Personnel** and enter any values; sign-in is simulated.
+```bash
+# 4. In a second terminal: check the API
+curl http://127.0.0.1:8000/api/health
+# {"status":"ok","model_loaded":true,"device":"mps","error":null}
 
-| Command | Purpose |
-|---|---|
-| `npm run dev` | Development server on port 8080 |
-| `npm run build` | Production build into `dist/` |
-| `npm run build:dev` | Build in development mode |
-| `npm run preview` | Serve the production build |
-| `npm run lint` | ESLint |
-| `npm run typecheck` | Strict TypeScript check |
-| `npm test` | Run the test suite |
-| `npm run test:watch` | Tests in watch mode |
-| `npm run test:coverage` | Tests with coverage report (`coverage/index.html`) |
+# 5. Frontend, from the repository root
+npm ci
+npm run dev -- --host 127.0.0.1
+```
 
-**Configuration**
-
-| Setting | How to change | Default |
-|---|---|---|
-| Detection service URL | `VITE_API_BASE_URL` in `.env.local` (see `.env.example`) | `http://localhost:8000` |
-| Dev server host / port | `vite.config.ts`, or `npm run dev -- --host 127.0.0.1` for this machine only | All network interfaces / `8080` |
-
-The detection service must implement the API in [docs/architecture.md](docs/architecture.md#3-detection-backend-expected-api-contract) and allow cross-origin requests from the front end. The translation experiments and a step-by-step walkthrough are in [docs/setup-and-installation.md](docs/setup-and-installation.md).
+Open **http://localhost:8080**, sign in with any values (sign-in is simulated) and open **Detection** in the sidebar.
 
 ## Testing
 
 ```bash
-npm test                 # 123 tests in 19 files
-npm run test:coverage    # coverage report in coverage/index.html
+# Frontend (repository root): 208 tests in 25 files
+npm run lint
+npm run typecheck
+npx vitest run          # or: npm test
+npm run build
+
+# Backend (from backend/): 47 tests
+.venv/bin/python -m pytest                  # all tests
+.venv/bin/python -m pytest -m "not model"   # 43 tests, no checkpoint needed
+.venv/bin/pip check
 ```
 
-Tests use Vitest and React Testing Library and query the UI by role and accessible name, so they also guard accessibility. The camera, network and detection service are mocked: the tests verify how the console behaves, not that any hardware or backend works. Every push to `main` and every pull request runs type-checking, linting, the tests with coverage and a production build on Node 22 and 24 (`.github/workflows/ci.yml`). See [docs/testing.md](docs/testing.md).
+Frontend tests mock the camera, network and backend; they verify how the console behaves. Backend API tests use a fake detector. The 4 `model`-marked tests load the real checkpoint and check that DomeWatch's detections match the research project's own inference wrapper; they are skipped when the checkpoint or the sibling research project is absent.
+
+CI (`.github/workflows/ci.yml`) runs on pushes to `main` and on pull requests: type-check, lint, tests with coverage and build on Node 22 and 24, plus the backend tests that do not need the checkpoint on Python 3.12. See [docs/testing.md](docs/testing.md).
+
+## Screenshots
+
+Captured from the production build during repository maintenance, before the YOLOv8 backend was restored; the detection pages have changed since. Figures shown are the app's built-in demo data.
+
+| | |
+|---|---|
+| ![Landing page](docs/screenshots/landing.png) **Landing page** | ![Login](docs/screenshots/login.png) **Sign-in (simulated)** |
+| ![Dashboard](docs/screenshots/dashboard.png) **Operator dashboard** | ![Detection systems](docs/screenshots/detection.png) **Detection overview (earlier version)** |
+| ![Countermeasures](docs/screenshots/countermeasures.png) **Countermeasures (simulation)** | ![Analytics](docs/screenshots/analytics.png) **Analytics** |
 
 ## Hackathon achievements
 
@@ -211,27 +252,26 @@ The same team built DomeWatch for both hackathons:
 | **Ameya Khyati** | Frontend Development |
 | **Param Saxena** | AI/ML Development |
 
-Thanks to the open-source projects DomeWatch builds on, including Ultralytics YOLOv8, AI4Bharat IndicTrans2 and shadcn/ui.
+Thanks to the open-source projects DomeWatch builds on, including Ultralytics YOLOv8, FastAPI, AI4Bharat IndicTrans2 and shadcn/ui.
 
-## Known limitations
+## Limitations
 
-- **No detection model or backend in this repository.** The YOLOv8 work is referenced through `Drone-Detection-YOLOv8x`, a Git submodule pointer without a `.gitmodules` entry, so the directory is empty after cloning. The same applies to `bhasini_translate/IndicTrans2` and `bhasini_translate/IndicTransToolkit`.
-- **Photo and video detection need an external detection service**; without one, the pages report that it could not be reached. The webcam page is a preview only.
-- **Dashboard, alerts, analytics and operator data are sample data**; the data store is an in-memory mock that resets on reload.
-- **No real authentication or route protection.** The role chosen at sign-in only changes the UI.
-- **Countermeasures do not control any hardware.**
-- **Bhashini is not integrated**, and all application text is English only; the language selector has no translated content to show yet.
-- **Tests run in a simulated browser** with hardware and the detection service mocked.
-- **Development tooling** (Vite 5) has open `npm audit` advisories affecting the dev server, which listens on all network interfaces by default; use `npm run dev -- --host 127.0.0.1` on untrusted networks. Details: [docs/dependency-and-security-audit.md](docs/dependency-and-security-audit.md).
+- **Visual detection only.** One class (`UAV`); no tracking across frames, no temporal smoothing, no RF input.
+- **The checkpoint is not distributed.** Without `backend/models/best.pt` (matching the pinned SHA-256) the backend runs in degraded mode and detection is unavailable.
+- **Video analysis is sampled**: at most 300 frames per video, so boxes on long videos update only every few frames. Limits: images 20 MB, videos 200 MB.
+- **Camera detection depends on round-trip latency**; boxes can trail fast motion.
+- **Demo data everywhere else**: dashboard, alerts, analytics, operators and countermeasures are simulations held in browser memory.
+- **No real authentication or access control**; all routes are public and the backend has no auth. Run it on `127.0.0.1` only.
+- **Development tooling** (Vite 5) has open `npm audit` advisories affecting the dev server, which listens on all interfaces by default; prefer `npm run dev -- --host 127.0.0.1`. Details: [docs/dependency-and-security-audit.md](docs/dependency-and-security-audit.md).
 - The page loads a Lovable editor script from `cdn.gpteng.co` (`index.html`).
 
 The complete list is in [docs/features-and-status.md](docs/features-and-status.md#known-issues).
 
-## Future improvements
+## Future work
 
-- Restore or re-link the YOLOv8 detection backend and connect the existing detection pages to it.
-- Replace sample dashboard data with real detection logs.
-- RF signal analysis and AI/RF fusion; targeted RF countermeasures.
+- Temporal consistency / tracking for camera and video detection.
+- Detection logging, so the dashboard and alerts can show real events instead of demo data.
+- RF signal analysis and AI/RF fusion; targeted RF countermeasures (hardware-dependent).
 - Offline edge deployment.
 - Bhashini-based multilingual alerts and full UI translation.
 - Real authentication and role-based access control.
@@ -242,13 +282,15 @@ The complete list is in [docs/features-and-status.md](docs/features-and-status.m
 | Document | Contents |
 |---|---|
 | [docs/project-background.md](docs/project-background.md) | Problem, vision, use cases, hackathons and team |
-| [docs/architecture.md](docs/architecture.md) | Actual implementation: routing, state, data flow, API contract |
+| [docs/architecture.md](docs/architecture.md) | Frontend, backend, detection flow and API |
 | [docs/features-and-status.md](docs/features-and-status.md) | Feature-by-feature status and known issues |
-| [docs/setup-and-installation.md](docs/setup-and-installation.md) | Installation, configuration and translation-experiment setup |
-| [docs/testing.md](docs/testing.md) | Test architecture, commands, coverage and CI |
-| [docs/bundle-analysis.md](docs/bundle-analysis.md) | JavaScript bundle composition and the Analytics lazy-loading result |
+| [docs/setup-and-installation.md](docs/setup-and-installation.md) | Full local setup, checkpoint restoration, troubleshooting |
+| [docs/testing.md](docs/testing.md) | Frontend and backend tests, coverage and CI |
+| [backend/README.md](backend/README.md) | Backend configuration and API reference |
+| [backend/models/PROVENANCE.md](backend/models/PROVENANCE.md) | Checkpoint identity, training provenance, restoration |
+| [docs/bundle-analysis.md](docs/bundle-analysis.md) | JavaScript bundle composition |
 | [docs/dependency-and-security-audit.md](docs/dependency-and-security-audit.md) | Dependencies and `npm audit` findings |
-| [docs/repository-maintenance.md](docs/repository-maintenance.md) | Maintenance log (M1–M5) and proposed clean-ups |
+| [docs/repository-maintenance.md](docs/repository-maintenance.md) | Maintenance log from the earlier clean-up phase |
 
 ## License
 

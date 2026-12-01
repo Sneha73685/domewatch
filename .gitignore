@@ -37,3 +37,6 @@ coverage
 # Detection backend: model weights are not committed (see backend/models/PROVENANCE.md)
 backend/models/*.pt
 .pytest_cache/
+
+# Local Claude Code settings
+.claude/settings.local.json
