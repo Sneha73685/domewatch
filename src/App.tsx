@@ -15,13 +15,15 @@ import Alerts from "./pages/Alerts";
 import Operators from "./pages/Operators";
 import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
-import CameraDetection from "./pages/CameraDetection";
-import PhotoDetection from "./pages/PhotoDetection";
-import VideoDetection from "./pages/VideoDetection";
 
 // Analytics is the only page using Recharts (about 40% of the JavaScript), so it
 // is downloaded on first visit instead of with the rest of the app.
 const Analytics = lazy(() => import("./pages/Analytics"));
+// The detection pages are loaded on first visit for the same reason: they keep
+// the initial bundle under Vite's 500 kB warning limit.
+const CameraDetection = lazy(() => import("./pages/CameraDetection"));
+const PhotoDetection = lazy(() => import("./pages/PhotoDetection"));
+const VideoDetection = lazy(() => import("./pages/VideoDetection"));
 
 const App = () => (
   <MongoDBProvider>
@@ -34,9 +36,9 @@ const App = () => (
             <Route path="/login" element={<Login />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/detection" element={<Detection />} />
-            <Route path="/camera-detection" element={<CameraDetection />} />
-            <Route path="/photo-detection" element={<PhotoDetection />} />
-            <Route path="/video-detection" element={<VideoDetection />} />
+            <Route path="/camera-detection" element={<LazyRoute><CameraDetection /></LazyRoute>} />
+            <Route path="/photo-detection" element={<LazyRoute><PhotoDetection /></LazyRoute>} />
+            <Route path="/video-detection" element={<LazyRoute><VideoDetection /></LazyRoute>} />
             <Route path="/countermeasures" element={<Countermeasures />} />
             <Route path="/alerts" element={<Alerts />} />
             <Route path="/analytics" element={<LazyRoute><Analytics /></LazyRoute>} />

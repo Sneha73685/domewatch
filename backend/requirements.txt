@@ -1,0 +1,16 @@
+# DomeWatch detection backend — runtime dependencies (Python 3.12).
+#
+# Model-side packages are pinned to the exact versions of the environment that
+# trained and evaluated the checkpoint (uav-detection-research/requirements.txt),
+# so inference behaviour matches the research results.
+ultralytics==8.4.120
+torch==2.13.0
+torchvision==0.28.0
+opencv-python==5.0.0.93
+numpy==2.5.2
+pillow==12.3.0
+
+# Web service. Same versions as the research project's application backend.
+fastapi==0.141.1
+uvicorn[standard]==0.52.3
+python-multipart==0.0.32
