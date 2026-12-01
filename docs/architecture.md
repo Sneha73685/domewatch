@@ -27,7 +27,7 @@ Frontend overlays  src/components/detection/DetectionOverlay.tsx (SVG) over the
 
 Everything else in the console (dashboard, alerts, analytics, countermeasures, operators, settings, sign-in) runs entirely in the browser on demo data; it does not call the backend.
 
-Other directories: `bhasini_translate/` holds standalone Python IndicTrans2 experiments with no link to the app (§5). `Drone-Detection-YOLOv8x/` is a legacy, empty submodule pointer and is not used (§6).
+Other directories: `bhasini_translate/` holds standalone Python IndicTrans2 experiments with no link to the app (§5).
 
 ## 2. Front end
 
@@ -224,10 +224,17 @@ Despite the folder name, this code does **not** call the Bhashini platform API. 
 |---|---|
 | `text_translate.py` | Translates four sample Hindi sentences to Marathi with `ai4bharat/indictrans2-indic-indic-1B`, using `IndicProcessor` for pre/post-processing |
 | `text_translate_working.ipynb` | Colab-style notebook: clones IndicTrans2 and IndicTransToolkit, installs dependencies, then demonstrates English→Hindi, Hindi→English and Hindi→Marathi batch translation, with optional 4/8-bit quantisation |
-| `IndicTrans2/`, `IndicTransToolkit/` | Empty submodule pointers (no `.gitmodules`); the notebook clones these repositories itself |
 
 There is no integration between these scripts and the web application.
 
-## 6. Legacy `Drone-Detection-YOLOv8x` pointer
+## 6. Removed submodule pointers
 
-This path is a Git *gitlink* (submodule entry) pointing to commit `8c6536d3372ee193be0415c731b9e6536a836266` of the original hackathon detection repository. Because there is no `.gitmodules` file, the directory is empty after cloning. It is kept for history only; the detection backend and model provenance described above do not depend on it.
+Until the repository clean-up (M6 of the YOLOv8 restoration), three empty Git *gitlinks* without a `.gitmodules` file were tracked. They could not be checked out and were removed from the index. For the record:
+
+| Former path | Pointed to | Notes |
+|---|---|---|
+| `Drone-Detection-YOLOv8x` | commit `8c6536d3372ee193be0415c731b9e6536a836266` of the original hackathon detection repository (URL never recorded) | Superseded by `backend/`; the served model's provenance is in `backend/models/PROVENANCE.md` |
+| `bhasini_translate/IndicTrans2` | commit `87b690cdac21d28dc3a9487c542a3df19b1b47c6` of [AI4Bharat/IndicTrans2](https://github.com/AI4Bharat/IndicTrans2) | The notebook clones the repository itself |
+| `bhasini_translate/IndicTransToolkit` | commit `9ca9208435d2d24514b592286e89eb115483d2fb` of [VarunGumma/IndicTransToolkit](https://github.com/VarunGumma/IndicTransToolkit) | The notebook and §8.2 of the setup guide clone it |
+
+The entries remain in Git history before that commit.

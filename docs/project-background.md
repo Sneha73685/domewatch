@@ -45,10 +45,14 @@ The original DomeWatch concept combines:
 During the hackathon the team produced:
 
 - **The DomeWatch operator console**, a React web application that demonstrates the end-to-end operator experience: detection systems, threat level, surveillance map, alerts, countermeasure controls, analytics, operator roles and a language selector (English, Hindi, Marathi; translated UI content has not been added yet). Many of its panels use simulated data to illustrate the intended workflow.
-- **A YOLOv8 drone-detection component**, referenced from this repository as `Drone-Detection-YOLOv8x`. Its source is not currently included (the submodule pointer has no `.gitmodules` entry).
+- **A YOLOv8 drone-detection component**, originally kept in a separate repository. Its source was never included here; the empty pointer to it was removed in December 2026. Visual detection has since been restored with a new DomeWatch-owned backend (see below).
 - **Indian-language translation experiments** with AI4Bharat IndicTrans2 (Hindi, English and Marathi) in `bhasini_translate/`, as groundwork for multilingual alerts.
 
 RF analysis, RF countermeasures, edge deployment and Bhashini API integration remain part of the roadmap and are not implemented in this repository.
+
+## YOLOv8 restoration (December 2026)
+
+Visual detection was restored as a working feature: `backend/` is a FastAPI service that serves an existing YOLOv8s UAV checkpoint from the author's separate UAV detection research project (trained on the DUT Anti-UAV detection subset; not retrained for DomeWatch), and the console's image, live-camera and video pages now run real detection against it. See [architecture.md](architecture.md) and [backend/models/PROVENANCE.md](../backend/models/PROVENANCE.md).
 
 ## Achievements
 
@@ -65,6 +69,7 @@ RF analysis, RF countermeasures, edge deployment and Bhashini API integration re
 | August 2025 | IndicTrans2 translation experiments added under `bhasini_translate/` |
 | December 2025 | README updates |
 | November 2026 | Maintenance pass: documentation rewritten, repository hygiene (see [repository-maintenance.md](repository-maintenance.md)) |
+| December 2026 | YOLOv8 detection restored (FastAPI backend, image / camera / video detection), documentation and CI updated, obsolete submodule pointers removed, screenshots refreshed |
 
 ## Team
 

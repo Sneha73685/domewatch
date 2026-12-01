@@ -51,6 +51,10 @@ The authoritative evaluation records stay in the research project and are **not 
 
 Detections shown in DomeWatch are a qualitative live demonstration. They are not an accuracy measurement and must not be presented as one.
 
+### Dataset imagery in the README screenshots
+
+The image, video and camera screenshots in `docs/screenshots/` show a few frames from the DUT Anti-UAV **test split** (`test_00376.jpg`, `test_01311.jpg`, and six frames assembled into a short demo video) as processed by this backend. Only those screenshots are committed; no dataset images, videos or labels are. The research project records the dataset's licensing as unresolved (`docs/dataset_provenance.md` there), so this use is for demonstration only and redistribution rights have not been independently established.
+
 ## How DomeWatch uses it
 
 `domewatch_api/detector.py` is adapted from the research project's `app/backend/inference/detector.py` and calls the model the same way (`YOLO.predict` on an OpenCV-decoded BGR image with `imgsz=640`, `conf=0.25`, `iou=0.7` by default). `tests/test_model_parity.py` checks that DomeWatch and the research wrapper produce identical detections on research test-split images.

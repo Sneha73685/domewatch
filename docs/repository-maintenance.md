@@ -320,7 +320,7 @@ Corrections from the final acceptance review. No redesign, new features or depen
 | Item | Evidence | Recommendation |
 |---|---|---|
 | `public/placeholder.svg` | Used as the avatar image in `Header.tsx` | Keep |
-| `public/lovable-uploads/3e5caa96-….png` | Referenced by `src/components/Logo.tsx` (project logo) | Keep (consider renaming to `public/logo.png`) |
+| `public/logo.png` | Referenced by `src/components/Logo.tsx` (project logo); moved from `public/lovable-uploads/` during the YOLOv8 restoration | Keep (done) |
 
 ### Dependency follow-ups
 
@@ -337,11 +337,20 @@ Corrections from the final acceptance review. No redesign, new features or depen
 
 ### Lovable scaffolding
 
-Still present (pending confirmation of continued Lovable use): `index.html` loads `https://cdn.gpteng.co/gptengineer.js` (marked "DO NOT REMOVE" for the Lovable editor), and `vite.config.ts` and `package.json` use `lovable-tagger`. If the project is no longer edited in Lovable, remove both and consider binding the dev server to `localhost`. Lovable's social-preview metadata was removed in M2; a DomeWatch-specific preview image can be added later. The logo is still stored under `public/lovable-uploads/`.
+Still present (pending confirmation of continued Lovable use): `index.html` loads `https://cdn.gpteng.co/gptengineer.js` (marked "DO NOT REMOVE" for the Lovable editor), and `vite.config.ts` and `package.json` use `lovable-tagger`. If the project is no longer edited in Lovable, remove both and consider binding the dev server to `localhost`. Lovable's social-preview metadata was removed in M2; a DomeWatch-specific preview image can be added later.
 
-### Submodule pointers
+### Submodule pointers (resolved)
 
-`Drone-Detection-YOLOv8x`, `bhasini_translate/IndicTrans2` and `bhasini_translate/IndicTransToolkit` are gitlinks without a `.gitmodules` file. Options:
+`Drone-Detection-YOLOv8x`, `bhasini_translate/IndicTrans2` and `bhasini_translate/IndicTransToolkit` were gitlinks without a `.gitmodules` file. Option 2 was applied in M6 of the YOLOv8 restoration (below): the gitlinks were removed and their target commits recorded in [architecture.md](architecture.md#6-removed-submodule-pointers).
 
-1. Add a `.gitmodules` file with the correct repository URLs (the YOLOv8 repository URL is needed from the team), or
-2. Remove the gitlinks and document the external repositories as links (the two IndicTrans repositories are already cloned by the notebook).
+## YOLOv8 restoration, M6: repository clean-up and presentation (December 2026)
+
+The YOLOv8 restoration (December 2026) added the FastAPI detection backend and real image, camera and video detection; its documentation is in the README, [architecture.md](architecture.md) and [testing.md](testing.md). M6 cleaned up the repository afterwards, without changing application code or dependencies.
+
+| Change | Reason |
+|---|---|
+| Removed the three gitlinks above and their empty directories | Broken submodules: no `.gitmodules`, could not be checked out, nothing referenced them |
+| Replaced all screenshots with captures of the current build; added image, video and live-camera detection screenshots and the Detection overview; removed the outdated `detection.png` | Old screenshots predated the YOLOv8 restoration and the sidebar change. Detection screenshots show real backend output on DUT Anti-UAV test-split frames, attributed in the README with a licensing note |
+| `docs/project-background.md`, `docs/architecture.md`, `docs/features-and-status.md`, `docs/setup-and-installation.md`: removed submodule references; recorded the restoration | Keep the docs consistent with the repository |
+
+Audited and intentionally kept: every file in `public/` is referenced (`robots.txt` by convention); no unused source modules or UI components; dependencies not imported by source (`@types/*`, `@vitest/coverage-v8`, `postcss`, `esbuild`, `@testing-library/dom`) are used implicitly by tooling or documented peer pins; no temporary or cache files are tracked; Lovable tooling kept pending confirmation.

@@ -104,8 +104,7 @@ The web UI offers English, हिंदी and मराठी and remembers the
 
 | Issue | Location |
 |---|---|
-| Legacy hackathon detection repository is an empty submodule pointer (unused) | `Drone-Detection-YOLOv8x` (no `.gitmodules`) |
-| IndicTrans2 / IndicTransToolkit directories are empty | `bhasini_translate/IndicTrans2`, `bhasini_translate/IndicTransToolkit` (submodule pointers, no `.gitmodules`) |
+| The original hackathon detection repository is not linked (its URL was never recorded); the former empty submodule pointer was removed | [architecture.md](architecture.md#6-removed-submodule-pointers) |
 | No automated end-to-end browser tests; real camera and real-model behaviour were verified manually | See [testing.md](testing.md#known-gaps) |
 
 ### Security and trust

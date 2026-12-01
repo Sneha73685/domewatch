@@ -24,7 +24,7 @@ git clone https://github.com/Sneha73685/domewatch.git
 cd domewatch
 ```
 
-All later paths are relative to this repository root. The directories `Drone-Detection-YOLOv8x/`, `bhasini_translate/IndicTrans2/` and `bhasini_translate/IndicTransToolkit/` will be **empty**: they are legacy submodule pointers without a `.gitmodules` file and are not needed.
+All later paths are relative to this repository root. The repository has no Git submodules.
 
 ## 3. Backend environment
 
@@ -213,4 +213,3 @@ There is no `requirements.txt` for these scripts.
 | `npm run lint` shows 4 warnings | Expected: `react-refresh/only-export-components`, hot-reload only |
 | Tests fail with `Cannot read properties of undefined (reading 'getItem')` | Running Vitest with a custom config on Node 25+: keep `execArgv: ["--no-experimental-webstorage"]` from `vitest.config.ts` |
 | `npm ci` prints `EBADENGINE` warnings or tests fail to start | Node.js older than 22.13; upgrade to Node 22 or 24 LTS |
-| Empty `Drone-Detection-YOLOv8x/` folder | Expected: legacy submodule pointer, not needed |

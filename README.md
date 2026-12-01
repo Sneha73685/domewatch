@@ -16,12 +16,12 @@ Visual detection is real. RF monitoring, threat analysis, countermeasures and mo
 - [The DomeWatch concept](#the-domewatch-concept)
 - [Feature status](#feature-status)
 - [Detection workflows](#detection-workflows)
+- [Screenshots](#screenshots)
 - [The detection model](#the-detection-model)
 - [Architecture](#architecture)
 - [Technology stack](#technology-stack)
 - [Getting started](#getting-started)
 - [Testing](#testing)
-- [Screenshots](#screenshots)
 - [Hackathon achievements](#hackathon-achievements)
 - [Team](#team)
 - [Limitations](#limitations)
@@ -94,6 +94,29 @@ All three workflows send media from the browser to the backend at `VITE_API_BASE
 - **Live camera** — the browser opens the camera (`getUserMedia`) and keeps ownership of it; the backend never touches a camera. Frames are captured as JPEG and sent **one at a time**: the next frame is captured only after the previous result arrives, at most five per second. A slow backend lowers the frame rate rather than building a queue. Boxes show the most recent result and may lag slightly behind the live picture.
 - **Video** — choose an MP4 or MOV. The backend samples up to 300 frames evenly across the video and returns per-frame detections with timestamps. The browser plays **your original file** and, as it plays or seeks, overlays the detections of the sampled frame on screen at that moment. No video is re-encoded.
 
+## Screenshots
+
+Captured from the current production build at 1440 × 900, with the detection backend running the YOLOv8s checkpoint on Apple Silicon (MPS). Every box, confidence value and model status shown was produced by the running backend; nothing was drawn or edited by hand.
+
+### Detection (real model output)
+
+| | |
+|---|---|
+| ![Image Detection page: a quadcopter against blue sky with a red box labelled "UAV 92%", and below it 1 detection, 58 ms inference, 1280 × 720 px](docs/screenshots/photo-detection.jpg) **Image detection.** One upload, one detection at 92% confidence. | ![Video Detection page paused at 3.70 s: a white quadcopter above a street boxed as "UAV 92%", with 90 of 90 sampled frames containing UAVs and 13 ms mean inference](docs/screenshots/video-detection.jpg) **Video detection.** Boxes follow the playback position of the original video. |
+| ![Live Camera Detection page: a quadcopter over a sports field boxed as "UAV 90%", 1 UAV detection, 28 ms inference](docs/screenshots/camera-detection.jpg) **Live camera.** Frames captured in the browser and sent one at a time. | ![Detection Systems overview: Visual Detection card showing Backend Connected, YOLOv8s loaded, Apple GPU (MPS), class UAV; RF Monitoring and Threat Analysis cards marked demo data](docs/screenshots/detection-overview.png) **Detection overview.** Live backend and model status; the RF and threat cards are demo data. |
+
+> **About the detection imagery.** The drone images in the three detection screenshots are frames from the test split of the [DUT Anti-UAV](https://github.com/wangdongdut/DUT-Anti-UAV) dataset, the dataset the checkpoint was evaluated on. They are used here for demonstration only, and the licensing terms for redistributing the dataset's imagery have **not** been independently established. No dataset files are included in this repository.
+>
+> How each image was produced: the **image** screenshot is test frame `test_00376.jpg` uploaded through the page. The **video** screenshot uses a 9-second MP4 assembled locally from six test frames (each held 1.5 s), uploaded through the page and paused at 3.70 s. For the **live camera** screenshot, Chrome's file-backed fake capture device was fed one test frame (`test_01311.jpg`), so the page's real camera pipeline ran (getUserMedia → frame capture → backend → overlay), but the input was not a physical camera. Camera detection with a physical webcam was verified separately in a real browser.
+
+### Console (demo data)
+
+| | |
+|---|---|
+| ![Landing page with the DomeWatch logo, the tagline "Securing the skies, one drone at a time" and an Access System button](docs/screenshots/landing.png) **Landing page** | ![Operator Login form with Operator ID, Password and Security Token fields and the note that any values are accepted](docs/screenshots/login.png) **Sign-in (simulated: any values are accepted)** |
+| ![Operator dashboard with detection, RF, alert and countermeasure tiles, a threat level card, a surveillance map and system status, all sample data](docs/screenshots/dashboard.png) **Operator dashboard (demo data)** | ![Countermeasures page with Drone Jamming, Geofencing and Aerial Interception cards and a "Simulation • No hardware connected" badge](docs/screenshots/countermeasures.png) **Countermeasures (simulation, no hardware)** |
+| ![Analytics Dashboard with a weekly detections bar chart, a system performance line chart and threat assessment figures, all sample data](docs/screenshots/analytics.png) **Analytics (demo data)** | |
+
 ## The detection model
 
 DomeWatch serves an existing checkpoint from the author's UAV detection research project: **YOLOv8s, one class (`UAV`)**, trained on the DUT Anti-UAV detection subset. It was not trained or modified for DomeWatch. The weights file is **not committed**; the backend only loads a file whose SHA-256 matches the pinned value. Provenance, training details and restoration steps: [backend/models/PROVENANCE.md](backend/models/PROVENANCE.md).
@@ -151,7 +174,6 @@ If the checkpoint is missing or its hash does not match, the backend still start
 ├── .github/workflows/ci.yml    # Frontend and backend CI
 ├── .env.example                # VITE_API_BASE_URL
 ├── bhasini_translate/          # Standalone IndicTrans2 experiments
-├── Drone-Detection-YOLOv8x     # Legacy empty submodule pointer (unused)
 └── docs/                       # Documentation and screenshots
 ```
 
@@ -223,16 +245,6 @@ npm run build
 Frontend tests mock the camera, network and backend; they verify how the console behaves. Backend API tests use a fake detector. The 4 `model`-marked tests load the real checkpoint and check that DomeWatch's detections match the research project's own inference wrapper; they are skipped when the checkpoint or the sibling research project is absent.
 
 CI (`.github/workflows/ci.yml`) runs on pushes to `main` and on pull requests: type-check, lint, tests with coverage and build on Node 22 and 24, plus the backend tests that do not need the checkpoint on Python 3.12. See [docs/testing.md](docs/testing.md).
-
-## Screenshots
-
-Captured from the production build during repository maintenance, before the YOLOv8 backend was restored; the detection pages have changed since. Figures shown are the app's built-in demo data.
-
-| | |
-|---|---|
-| ![Landing page](docs/screenshots/landing.png) **Landing page** | ![Login](docs/screenshots/login.png) **Sign-in (simulated)** |
-| ![Dashboard](docs/screenshots/dashboard.png) **Operator dashboard** | ![Detection systems](docs/screenshots/detection.png) **Detection overview (earlier version)** |
-| ![Countermeasures](docs/screenshots/countermeasures.png) **Countermeasures (simulation)** | ![Analytics](docs/screenshots/analytics.png) **Analytics** |
 
 ## Hackathon achievements
 
