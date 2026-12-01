@@ -20,15 +20,9 @@ describe("Analytics", () => {
     expect(screen.getByText(/Sample analytics \(demo data\)/)).toBeInTheDocument();
   });
 
-  it.each([
-    ["Filter", "Filters"],
-    ["Export", "Export"],
-  ])("'%s' reports that it is not available", async (buttonName, toastTitle) => {
-    const { user } = renderWithProviders(<Analytics />, { role: "operator" });
+  it.each(["Filters Coming soon", "Export Coming soon"])("'%s' is disabled and labelled", (buttonName) => {
+    renderWithProviders(<Analytics />, { role: "operator" });
 
-    await user.click(screen.getByRole("button", { name: new RegExp(buttonName) }));
-
-    expect(await screen.findByText(toastTitle, { selector: "[data-title]" })).toBeInTheDocument();
-    expect(screen.getByText("Not available in this prototype: analytics are sample data.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: buttonName })).toBeDisabled();
   });
 });

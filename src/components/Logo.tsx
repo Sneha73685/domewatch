@@ -14,8 +14,8 @@ export function Logo({ className, size = 'md' }: LogoProps) {
   };
 
   return (
-    <img 
-      src="/lovable-uploads/3e5caa96-0fe8-419a-beb4-041372c8f8cd.png"
+    <img
+      src="/logo.png"
       alt="DomeWatch Logo"
       className={cn(sizes[size], 'w-auto', className)}
     />

@@ -65,19 +65,21 @@ All routes are public: there are no route guards (see §2.5).
 |---|---|---|---|
 | `/` | `pages/Landing.tsx` | Standalone marketing page | Static |
 | `/login` | `pages/Login.tsx` | Tabs: Operator / Authorized Personnel | Simulated sign-in |
-| `/dashboard` | `pages/Dashboard.tsx` | Header + Sidebar | Hard-coded demo data + `DetectionMap` random motion |
-| `/detection` | `pages/Detection.tsx` | Header + Sidebar | Hard-coded demo data; actions report "not available" |
-| `/camera-detection` | `pages/CameraDetection.tsx` | Standalone card | Browser `getUserMedia` preview (no detection) |
-| `/photo-detection` | `pages/PhotoDetection.tsx` | Standalone card | `POST /predict/image` via `services/api.ts` |
-| `/video-detection` | `pages/VideoDetection.tsx` | Standalone card | `POST /predict/video` via `services/api.ts` |
-| `/countermeasures` | `pages/Countermeasures.tsx` | Header + Sidebar | Mock database collection (simulation) |
-| `/alerts` | `pages/Alerts.tsx` | Header + Sidebar | Sample alerts in page state; *Resolve* updates them locally (not saved); other actions report "not available" |
-| `/analytics` | `pages/Analytics.tsx` (**lazy-loaded**) | Header + Sidebar | Hard-coded arrays → Recharts |
-| `/operators` | `pages/Operators.tsx` | Header + Sidebar | Hard-coded array |
-| `/settings` | `pages/Settings.tsx` | Header + Sidebar | Local component state (not persisted) |
+| `/dashboard` | `pages/Dashboard.tsx` | `AppLayout` | Hard-coded demo data + `DetectionMap` random motion |
+| `/detection` | `pages/Detection.tsx` | `AppLayout` (sidebar: Detection › Overview) | Live backend status (`GET /api/health`, `/api/model`); RF Monitoring and Threat Analysis cards are demo data; unimplemented actions are disabled |
+| `/camera-detection` | `pages/CameraDetection.tsx` (**lazy-loaded**) | `AppLayout` (Detection › Live Camera) | Webcam frames → `POST /api/detect/image` |
+| `/photo-detection` | `pages/PhotoDetection.tsx` (**lazy-loaded**) | `AppLayout` (Detection › Image Detection) | `POST /api/detect/image` via `services/api.ts` |
+| `/video-detection` | `pages/VideoDetection.tsx` (**lazy-loaded**) | `AppLayout` (Detection › Video Detection) | `POST /api/detect/video` via `services/api.ts` |
+| `/countermeasures` | `pages/Countermeasures.tsx` | `AppLayout` | Mock database collection (simulation) |
+| `/alerts` | `pages/Alerts.tsx` | `AppLayout` | Sample alerts in page state; *Resolve* updates them locally (not saved); other actions are disabled ("Coming soon") |
+| `/analytics` | `pages/Analytics.tsx` (**lazy-loaded**) | `AppLayout` | Hard-coded arrays → Recharts |
+| `/operators` | `pages/Operators.tsx` | `AppLayout` | Hard-coded array; actions disabled ("Coming soon") |
+| `/settings` | `pages/Settings.tsx` | `AppLayout` | *Dark Mode* drives the app theme (`ThemeProvider`); all other settings are disabled ("Coming soon") |
 | `*` | `pages/NotFound.tsx` | Standalone | n/a |
 
-Every sidebar link points to one of these routes.
+Every sidebar link points to one of these routes. `components/dashboard/AppLayout.tsx` is the shared shell for signed-in pages: the sidebar (sticky on large screens, a slide-over sheet opened from the header's menu button on smaller ones) and the header. The sidebar groups the four detection routes under one expandable **Detection** section (Overview, Live Camera, Image Detection, Video Detection); the route paths are unchanged, so existing links keep working. The active entry is derived from the current URL and marked with `aria-current="page"`.
+
+Controls for features that are not implemented use `components/ComingSoonButton.tsx`: a disabled button whose visible tag ("Coming soon" or "Not available") is part of its accessible name.
 
 **Code splitting:** `/analytics` is loaded with `React.lazy` because it is the only page that uses Recharts (about 40% of the JavaScript). `components/LazyRoute.tsx` shows a spinner while the page downloads and a "This page could not be loaded" message with a reload button if the download fails. All other routes are part of the main bundle. See [bundle-analysis.md](bundle-analysis.md).
 

@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Video as VideoIcon, Loader, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
+import { AppLayout } from "@/components/dashboard/AppLayout";
 import { ACCEPTED_VIDEO_TYPES, isAcceptedFileType, toAcceptAttribute } from "@/lib/file-validation";
 import { API_BASE_URL, detectVideo, type VideoDetectionResult } from "@/services/api";
 import { DetectionOverlay } from "@/components/detection/DetectionOverlay";
@@ -116,123 +117,125 @@ export default function VideoDetection() {
     : 0;
 
   return (
-    <div className="container mx-auto p-8">
-      <Card className="bg-dome-darker border-dome-purple/10">
-        <CardHeader>
-          <CardTitle className="text-2xl text-white flex items-center gap-2">
-            <VideoIcon className="h-6 w-6" />
-            Video Detection
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="flex flex-col items-center justify-center space-y-4 min-h-[300px]">
-              <Loader className="h-12 w-12 text-dome-purple animate-spin" />
-              <p className="text-dome-purple-light">Analyzing uploaded video...</p>
-            </div>
-          ) : (
-            <div className="space-y-6">
-              <div
-                role="button"
-                tabIndex={0}
-                className="border-2 border-dashed border-dome-purple/20 rounded-lg p-8 text-center hover:border-dome-purple/40 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dome-purple focus-visible:ring-offset-2 focus-visible:ring-offset-dome-darker"
-                onClick={() => document.getElementById('video-upload')?.click()}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    document.getElementById('video-upload')?.click();
-                  }
-                }}
-              >
-                <input
-                  type="file"
-                  id="video-upload"
-                  className="hidden"
-                  accept={toAcceptAttribute(ACCEPTED_VIDEO_TYPES)}
-                  onChange={handleFileUpload}
-                />
-                <VideoIcon className="h-12 w-12 mx-auto mb-4 text-dome-purple-light" />
-                <p className="text-dome-purple-light mb-2">
-                  Click to upload a video
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  Supports MP4 and MOV video files
-                </p>
+    <AppLayout>
+      <main className="mx-auto w-full max-w-5xl flex-1 p-4 md:p-6">
+        <Card className="bg-dome-darker border-dome-purple/10">
+          <CardHeader>
+            <CardTitle className="text-2xl text-white flex items-center gap-2">
+              <VideoIcon className="h-6 w-6" />
+              Video Detection
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {isLoading ? (
+              <div className="flex flex-col items-center justify-center space-y-4 min-h-[300px]">
+                <Loader className="h-12 w-12 text-dome-purple animate-spin" />
+                <p className="text-dome-purple-light">Analyzing uploaded video...</p>
               </div>
-
-              <p className="text-xs text-muted-foreground text-center">
-                Videos are analysed by the DomeWatch detection backend at {API_BASE_URL} (YOLOv8s UAV model).
-                Up to 300 frames are sampled evenly across the video; boxes are drawn over your original video.
-              </p>
-
-              {uploadedFile && (
-                <div className="p-4 bg-dome-purple/10 rounded-lg space-y-4">
-                  <p className="text-dome-purple-light text-center">
-                    Selected video: {uploadedFile.name}
+            ) : (
+              <div className="space-y-6">
+                <div
+                  role="button"
+                  tabIndex={0}
+                  className="border-2 border-dashed border-dome-purple/20 rounded-lg p-8 text-center hover:border-dome-purple/40 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dome-purple focus-visible:ring-offset-2 focus-visible:ring-offset-dome-darker"
+                  onClick={() => document.getElementById('video-upload')?.click()}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      document.getElementById('video-upload')?.click();
+                    }
+                  }}
+                >
+                  <input
+                    type="file"
+                    id="video-upload"
+                    className="hidden"
+                    accept={toAcceptAttribute(ACCEPTED_VIDEO_TYPES)}
+                    onChange={handleFileUpload}
+                  />
+                  <VideoIcon className="h-12 w-12 mx-auto mb-4 text-dome-purple-light" />
+                  <p className="text-dome-purple-light mb-2">
+                    Click to upload a video
                   </p>
-
-                  {error && (
-                    <Alert variant="destructive">
-                      <AlertTriangle className="h-4 w-4" />
-                      <AlertTitle>Analysis failed</AlertTitle>
-                      <AlertDescription>{error}</AlertDescription>
-                    </Alert>
-                  )}
-
-                  {result && videoUrl && (
-                    <>
-                      <div className="relative mx-auto w-fit max-w-full">
-                        <video
-                          ref={videoRef}
-                          src={videoUrl}
-                          controls
-                          playsInline
-                          className="block max-h-[70vh] max-w-full rounded-md"
-                        />
-                        <DetectionOverlay
-                          detections={current?.detections ?? []}
-                          width={result.frame_width}
-                          height={result.frame_height}
-                        />
-                      </div>
-
-                      <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-                        <div>
-                          <dt className="text-muted-foreground">Frames with UAVs</dt>
-                          <dd className="text-white">{framesWithDetections} of {result.sampled_frames} sampled</dd>
-                        </div>
-                        <div>
-                          <dt className="text-muted-foreground">Sampling</dt>
-                          <dd className="text-white">every {result.stride === 1 ? "frame" : `${result.stride} frames`}</dd>
-                        </div>
-                        <div>
-                          <dt className="text-muted-foreground">Mean inference</dt>
-                          <dd className="text-white">{formatMs(meanInferenceMs)}</dd>
-                        </div>
-                        <div>
-                          <dt className="text-muted-foreground">Frame size</dt>
-                          <dd className="text-white">{result.frame_width} × {result.frame_height} px</dd>
-                        </div>
-                      </dl>
-
-                      <div className="space-y-2">
-                        <p className="text-sm text-muted-foreground">
-                          {current
-                            ? `Showing sampled frame ${current.frame_index} (${current.timestamp_sec.toFixed(2)} s)`
-                            : "No analysed frame at this position"}
-                        </p>
-                        {current && (
-                          <DetectionList detections={current.detections} emptyText="No UAVs detected in this frame." />
-                        )}
-                      </div>
-                    </>
-                  )}
+                  <p className="text-sm text-muted-foreground">
+                    Supports MP4 and MOV video files
+                  </p>
                 </div>
-              )}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+
+                <p className="text-xs text-muted-foreground text-center">
+                  Videos are analysed by the DomeWatch detection backend at {API_BASE_URL} (YOLOv8s UAV model).
+                  Up to 300 frames are sampled evenly across the video; boxes are drawn over your original video.
+                </p>
+
+                {uploadedFile && (
+                  <div className="p-4 bg-dome-purple/10 rounded-lg space-y-4">
+                    <p className="text-dome-purple-light text-center">
+                      Selected video: {uploadedFile.name}
+                    </p>
+
+                    {error && (
+                      <Alert variant="destructive">
+                        <AlertTriangle className="h-4 w-4" />
+                        <AlertTitle>Analysis failed</AlertTitle>
+                        <AlertDescription>{error}</AlertDescription>
+                      </Alert>
+                    )}
+
+                    {result && videoUrl && (
+                      <>
+                        <div className="relative mx-auto w-fit max-w-full">
+                          <video
+                            ref={videoRef}
+                            src={videoUrl}
+                            controls
+                            playsInline
+                            className="block max-h-[70vh] max-w-full rounded-md"
+                          />
+                          <DetectionOverlay
+                            detections={current?.detections ?? []}
+                            width={result.frame_width}
+                            height={result.frame_height}
+                          />
+                        </div>
+
+                        <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+                          <div>
+                            <dt className="text-muted-foreground">Frames with UAVs</dt>
+                            <dd className="text-white">{framesWithDetections} of {result.sampled_frames} sampled</dd>
+                          </div>
+                          <div>
+                            <dt className="text-muted-foreground">Sampling</dt>
+                            <dd className="text-white">every {result.stride === 1 ? "frame" : `${result.stride} frames`}</dd>
+                          </div>
+                          <div>
+                            <dt className="text-muted-foreground">Mean inference</dt>
+                            <dd className="text-white">{formatMs(meanInferenceMs)}</dd>
+                          </div>
+                          <div>
+                            <dt className="text-muted-foreground">Frame size</dt>
+                            <dd className="text-white">{result.frame_width} × {result.frame_height} px</dd>
+                          </div>
+                        </dl>
+
+                        <div className="space-y-2">
+                          <p className="text-sm text-muted-foreground">
+                            {current
+                              ? `Showing sampled frame ${current.frame_index} (${current.timestamp_sec.toFixed(2)} s)`
+                              : "No analysed frame at this position"}
+                          </p>
+                          {current && (
+                            <DetectionList detections={current.detections} emptyText="No UAVs detected in this frame." />
+                          )}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </main>
+    </AppLayout>
   );
 }

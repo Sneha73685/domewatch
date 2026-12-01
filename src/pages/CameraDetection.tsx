@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useEffect, useRef, useState } from "react";
 import { Webcam } from "lucide-react";
 import { toast } from "sonner";
+import { AppLayout } from "@/components/dashboard/AppLayout";
 import { API_BASE_URL, detectImage, type ImageDetectionResult } from "@/services/api";
 import { DetectionOverlay } from "@/components/detection/DetectionOverlay";
 import { formatMs } from "@/lib/detection";
@@ -152,65 +153,67 @@ export default function CameraDetection() {
   };
 
   return (
-    <div className="container mx-auto p-8">
-      <Card className="bg-dome-darker border-dome-purple/10">
-        <CardHeader>
-          <CardTitle className="text-2xl text-white flex items-center gap-2">
-            <Webcam className="h-6 w-6" />
-            Camera Detection
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <div className="relative aspect-video bg-black rounded-lg overflow-hidden">
-              <video
-                ref={videoRef}
-                autoPlay
-                playsInline
-                muted
-                className="w-full h-full object-cover"
-              />
-              {isStreaming && latest && (
-                <DetectionOverlay
-                  detections={latest.detections}
-                  width={latest.image_width}
-                  height={latest.image_height}
-                  fit="cover"
+    <AppLayout>
+      <main className="mx-auto w-full max-w-5xl flex-1 p-4 md:p-6">
+        <Card className="bg-dome-darker border-dome-purple/10">
+          <CardHeader>
+            <CardTitle className="text-2xl text-white flex items-center gap-2">
+              <Webcam className="h-6 w-6" />
+              Live Camera Detection
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="relative aspect-video bg-black rounded-lg overflow-hidden">
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  className="w-full h-full object-cover"
                 />
-              )}
-            </div>
+                {isStreaming && latest && (
+                  <DetectionOverlay
+                    detections={latest.detections}
+                    width={latest.image_width}
+                    height={latest.image_height}
+                    fit="cover"
+                  />
+                )}
+              </div>
 
-            <div className="min-h-[1.25rem] text-sm" aria-live="polite">
-              {isStreaming && detectionError && (
-                <p className="text-dome-red">Detection paused: {detectionError} Retrying…</p>
-              )}
-              {isStreaming && !detectionError && latest && (
-                <p className="text-white">
-                  {latest.detections.length === 0
-                    ? "No UAVs detected"
-                    : `${latest.detections.length} UAV detection(s)`}
-                  <span className="text-muted-foreground"> · inference {formatMs(latest.inference_ms)}</span>
-                </p>
-              )}
-              {isStreaming && !detectionError && !latest && (
-                <p className="text-muted-foreground">Starting detection…</p>
-              )}
-            </div>
+              <div className="min-h-[1.25rem] text-sm" aria-live="polite">
+                {isStreaming && detectionError && (
+                  <p className="text-dome-red">Detection paused: {detectionError} Retrying…</p>
+                )}
+                {isStreaming && !detectionError && latest && (
+                  <p className="text-white">
+                    {latest.detections.length === 0
+                      ? "No UAVs detected"
+                      : `${latest.detections.length} UAV detection(s)`}
+                    <span className="text-muted-foreground"> · inference {formatMs(latest.inference_ms)}</span>
+                  </p>
+                )}
+                {isStreaming && !detectionError && !latest && (
+                  <p className="text-muted-foreground">Starting detection…</p>
+                )}
+              </div>
 
-            <p className="text-xs text-muted-foreground">
-              Camera frames are captured in your browser and sent, one at a time, to the DomeWatch detection
-              backend at {API_BASE_URL}. Boxes show the most recent result and may lag slightly behind the live
-              picture.
-            </p>
-            <Button
-              onClick={toggleCamera}
-              className="bg-dome-purple hover:bg-dome-purple-dark text-white"
-            >
-              {isStreaming ? 'Stop Camera' : 'Start Camera'}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+              <p className="text-xs text-muted-foreground">
+                Camera frames are captured in your browser and sent, one at a time, to the DomeWatch detection
+                backend at {API_BASE_URL}. Boxes show the most recent result and may lag slightly behind the live
+                picture.
+              </p>
+              <Button
+                onClick={toggleCamera}
+                className="bg-dome-purple hover:bg-dome-purple-dark text-white"
+              >
+                {isStreaming ? 'Stop Camera' : 'Start Camera'}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </main>
+    </AppLayout>
   );
 }

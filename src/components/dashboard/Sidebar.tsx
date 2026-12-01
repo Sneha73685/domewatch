@@ -1,65 +1,124 @@
+import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { 
-  BarChart3, 
-  Radar, 
-  Shield, 
-  Settings, 
-  AlertTriangle, 
-  Database, 
-  Users, 
+import {
+  BarChart3,
+  Radar,
+  Shield,
+  Settings,
+  AlertTriangle,
+  Database,
+  Users,
   LogOut,
+  LayoutGrid,
+  ChevronDown,
   Webcam,
   Image as ImageIcon,
-  Video as VideoIcon
+  Video as VideoIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DomeWatchBadge } from "./DomeWatchBadge";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { clearStoredUserRole, useUserRole } from "@/hooks/use-user-role";
 
 interface SidebarProps {
   className?: string;
-  activePage?: string;
 }
 
-interface SidebarItemProps {
-  icon: React.ReactNode;
+interface NavItem {
+  to: string;
   label: string;
-  active?: boolean;
-  alert?: boolean;
-  onClick?: () => void;
-  disabled?: boolean;
+  icon: React.ReactNode;
 }
 
-function SidebarItem({ icon, label, active, alert, onClick, disabled }: SidebarItemProps) {
+/**
+ * The detection pages, grouped under one expandable "Detection" section. The
+ * routes are the original ones, so existing links and bookmarks keep working.
+ */
+const DETECTION_NAV_ITEMS: NavItem[] = [
+  { to: "/detection", label: "Overview", icon: <LayoutGrid className="h-4 w-4" /> },
+  { to: "/camera-detection", label: "Live Camera", icon: <Webcam className="h-4 w-4" /> },
+  { to: "/photo-detection", label: "Image Detection", icon: <ImageIcon className="h-4 w-4" /> },
+  { to: "/video-detection", label: "Video Detection", icon: <VideoIcon className="h-4 w-4" /> },
+];
+
+const itemClasses = (active: boolean) =>
+  cn(
+    "w-full justify-start",
+    active
+      ? "bg-dome-purple/10 text-dome-purple-light"
+      : "text-muted-foreground hover:bg-dome-purple/5 hover:text-dome-purple-light"
+  );
+
+function SidebarLink({ to, icon, label, alert, nested }: NavItem & { alert?: boolean; nested?: boolean }) {
+  const { pathname } = useLocation();
+  const active = pathname === to;
   return (
-    <Button
-      variant="ghost"
-      className={cn(
-        "w-full justify-start",
-        active ? "bg-dome-purple/10 text-dome-purple-light" : "text-muted-foreground hover:bg-dome-purple/5 hover:text-dome-purple-light",
-        disabled && "opacity-50 cursor-not-allowed hover:bg-transparent hover:text-muted-foreground"
-      )}
-      onClick={disabled ? undefined : onClick}
-      disabled={disabled}
-    >
-      <div className="relative">
-        {icon}
-        {alert && (
-          <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-dome-red"></span>
-        )}
-      </div>
-      <span className="ml-3">{label}</span>
+    <Button asChild variant="ghost" size={nested ? "sm" : "default"} className={itemClasses(active)}>
+      <Link to={to} aria-current={active ? "page" : undefined}>
+        <span className="relative">
+          {icon}
+          {alert && <span aria-hidden="true" className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-dome-red" />}
+        </span>
+        <span className={nested ? "ml-1" : "ml-3"}>{label}</span>
+      </Link>
     </Button>
   );
 }
 
-export function Sidebar({ className, activePage = "dashboard" }: SidebarProps) {
+function DisabledSidebarItem({ icon, label, reason }: { icon: React.ReactNode; label: string; reason: string }) {
+  return (
+    <Button
+      variant="ghost"
+      disabled
+      className="w-full justify-start text-muted-foreground"
+    >
+      {icon}
+      <span className="ml-3">{label}</span>{" "}
+      <span className="ml-auto text-[10px] uppercase tracking-wide">{reason}</span>
+    </Button>
+  );
+}
+
+function DetectionGroup() {
+  const { pathname } = useLocation();
+  const groupActive = DETECTION_NAV_ITEMS.some(item => item.to === pathname);
+  // Open by default while one of its pages is shown.
+  const [open, setOpen] = useState(groupActive);
+  const listId = useId();
+
+  return (
+    <div>
+      <Button
+        variant="ghost"
+        className={cn(itemClasses(groupActive && !open), groupActive && "text-dome-purple-light")}
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={() => setOpen(value => !value)}
+      >
+        <Radar className="h-5 w-5" />
+        <span className="ml-3">Detection</span>
+        <ChevronDown
+          aria-hidden="true"
+          className={cn("ml-auto h-4 w-4 transition-transform", open && "rotate-180")}
+        />
+      </Button>
+      <ul id={listId} hidden={!open} aria-label="Detection pages" className="mt-1 space-y-1 border-l border-dome-purple/10 ml-5 pl-2">
+        {DETECTION_NAV_ITEMS.map(item => (
+          <li key={item.to}>
+            <SidebarLink {...item} nested />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function Sidebar({ className }: SidebarProps) {
   const navigate = useNavigate();
   const userRole = useUserRole();
-  
+
   const handleLogout = () => {
     toast.success("Logged out successfully", {
       description: "Redirecting to home page..."
@@ -67,9 +126,9 @@ export function Sidebar({ className, activePage = "dashboard" }: SidebarProps) {
     clearStoredUserRole();
     setTimeout(() => navigate("/"), 1500);
   };
-  
+
   const isPersonnel = userRole === "personnel";
-  
+
   return (
     <aside
       className={cn(
@@ -80,86 +139,36 @@ export function Sidebar({ className, activePage = "dashboard" }: SidebarProps) {
       <Link to="/dashboard" aria-label="DomeWatch dashboard" className="flex items-center py-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dome-purple focus-visible:ring-offset-2 focus-visible:ring-offset-dome-darker rounded-md">
         <DomeWatchBadge />
       </Link>
-      
+
       <Separator className="my-4 bg-dome-purple/10" />
-      
-      <nav className="space-y-1.5">
-        <SidebarItem 
-          icon={<BarChart3 className="h-5 w-5" />} 
-          label="Dashboard" 
-          active={activePage === "dashboard"}
-          onClick={() => navigate("/dashboard")}
-        />
-        <SidebarItem 
-          icon={<Webcam className="h-5 w-5" />} 
-          label="Camera Detection" 
-          active={activePage === "camera-detection"}
-          onClick={() => navigate("/camera-detection")}
-        />
-        <SidebarItem 
-          icon={<Radar className="h-5 w-5" />} 
-          label="Detection" 
-          active={activePage === "detection"}
-          onClick={() => navigate("/detection")}
-        />
-        <div className="ml-3">
-          <div className="text-xs text-dome-purple-light mt-2 mb-1 select-none">Media Detection</div>
-          <SidebarItem 
-            icon={<ImageIcon className="h-5 w-5" />} 
-            label="Photo Detection" 
-            active={activePage === "photo-detection"}
-            onClick={() => navigate("/photo-detection")}
+
+      <nav aria-label="Main navigation" className="space-y-1.5">
+        <SidebarLink to="/dashboard" label="Dashboard" icon={<BarChart3 className="h-5 w-5" />} />
+        <DetectionGroup />
+        {isPersonnel ? (
+          <DisabledSidebarItem
+            icon={<Shield className="h-5 w-5" />}
+            label="Countermeasures"
+            reason="Operators only"
           />
-          <SidebarItem 
-            icon={<VideoIcon className="h-5 w-5" />} 
-            label="Video Detection" 
-            active={activePage === "video-detection"}
-            onClick={() => navigate("/video-detection")}
-          />
-        </div>
-        <SidebarItem 
-          icon={<Shield className="h-5 w-5" />} 
-          label="Countermeasures" 
-          active={activePage === "countermeasures"}
-          alert={!isPersonnel}
-          onClick={() => navigate("/countermeasures")}
-          disabled={isPersonnel}
-        />
-        <SidebarItem 
-          icon={<AlertTriangle className="h-5 w-5" />} 
-          label="Alerts" 
-          active={activePage === "alerts"}
-          onClick={() => navigate("/alerts")}
-        />
-        <SidebarItem 
-          icon={<Database className="h-5 w-5" />} 
-          label="Analytics" 
-          active={activePage === "analytics"}
-          onClick={() => navigate("/analytics")}
-        />
-        
+        ) : (
+          <SidebarLink to="/countermeasures" label="Countermeasures" icon={<Shield className="h-5 w-5" />} alert />
+        )}
+        <SidebarLink to="/alerts" label="Alerts" icon={<AlertTriangle className="h-5 w-5" />} />
+        <SidebarLink to="/analytics" label="Analytics" icon={<Database className="h-5 w-5" />} />
+
         {!isPersonnel && (
           <>
-            <SidebarItem 
-              icon={<Users className="h-5 w-5" />} 
-              label="Operators" 
-              active={activePage === "operators"}
-              onClick={() => navigate("/operators")}
-            />
-            <SidebarItem 
-              icon={<Settings className="h-5 w-5" />} 
-              label="Settings" 
-              active={activePage === "settings"}
-              onClick={() => navigate("/settings")}
-            />
+            <SidebarLink to="/operators" label="Operators" icon={<Users className="h-5 w-5" />} />
+            <SidebarLink to="/settings" label="Settings" icon={<Settings className="h-5 w-5" />} />
           </>
         )}
       </nav>
-      
+
       <div className="mt-auto">
         <Separator className="my-4 bg-dome-purple/10" />
-        <Button 
-          variant="ghost" 
+        <Button
+          variant="ghost"
           className="w-full justify-start text-muted-foreground hover:bg-dome-red/10 hover:text-dome-red"
           onClick={handleLogout}
         >

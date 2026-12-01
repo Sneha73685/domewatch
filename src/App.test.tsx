@@ -34,11 +34,26 @@ describe("App routing", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
+  it.each([
+    ["/detection", "Overview"],
+    ["/camera-detection", "Live Camera"],
+    ["/photo-detection", "Image Detection"],
+    ["/video-detection", "Video Detection"],
+  ])("keeps the existing %s route, inside the app layout with %s selected", async (path, label) => {
+    await renderAppAt(path);
+
+    const link = await screen.findByRole("link", { name: label });
+    expect(link).toHaveAttribute("href", path);
+    expect(link).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("button", { name: "Detection" })).toHaveAttribute("aria-expanded", "true");
+  });
+
   it("shows the not-found page for unknown routes", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     await renderAppAt("/does-not-exist");
 
     expect(screen.getByText("404")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Return to Home" })).toHaveAttribute("href", "/");
   });
 
   it("still works when browser storage is unavailable", async () => {

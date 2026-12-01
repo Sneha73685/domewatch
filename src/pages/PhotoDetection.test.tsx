@@ -150,7 +150,9 @@ describe("PhotoDetection", () => {
     const { user } = renderWithProviders(<PhotoDetection />);
 
     const dropZone = screen.getByRole("button", { name: /Click to upload a photo/ });
-    await user.tab();
+    // The drop zone is in the tab order (after the header and sidebar links).
+    expect(dropZone).toHaveAttribute("tabindex", "0");
+    dropZone.focus();
     expect(dropZone).toHaveFocus();
     await user.keyboard("{Enter}");
     await user.keyboard(" ");

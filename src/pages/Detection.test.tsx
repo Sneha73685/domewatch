@@ -102,16 +102,20 @@ describe("Detection systems page", () => {
   });
 
   it.each([
-    ["Calibrate Cameras", "Not available: no camera hardware is connected in this prototype."],
-    ["Scan New Frequencies", "Not available: RF monitoring is not implemented in this prototype."],
-    ["Update AI Model", "Not available: the console serves one fixed, hash-verified YOLOv8s checkpoint."],
-  ])("'%s' reports that the capability is unavailable instead of claiming it ran", async (button, message) => {
-    const { user } = renderWithProviders(<Detection />, { role: "operator" });
+    ["Calibrate Cameras Not available", "No camera hardware is connected in this prototype."],
+    ["Scan New Frequencies Coming soon", "RF monitoring is not implemented yet."],
+    ["Update AI Model Not available", "The console serves one fixed, hash-verified YOLOv8s checkpoint."],
+  ])("'%s' is disabled and explains why", (button, reason) => {
+    renderWithProviders(<Detection />, { role: "operator" });
 
-    await user.click(screen.getByRole("button", { name: button }));
+    expect(screen.getByRole("button", { name: button })).toBeDisabled();
+    expect(screen.getByText(reason)).toBeInTheDocument();
+  });
 
-    expect(await screen.findByText(message)).toBeInTheDocument();
-    expect(screen.queryByText(/initiated/)).not.toBeInTheDocument();
+  it("marks the simulated RF Monitoring and Threat Analysis cards as demo data", () => {
+    renderWithProviders(<Detection />, { role: "operator" });
+
+    expect(screen.getAllByText("demo data")).toHaveLength(2);
   });
 
   it("states that webcam detection runs on the backend, not in the browser", () => {
@@ -125,6 +129,7 @@ describe("Detection systems page", () => {
     ["Start Webcam Detection", "/camera-detection", "Camera page"],
     ["Upload Photo", "/photo-detection", "Photo page"],
     ["Upload Video", "/video-detection", "Video page"],
+    ["Image Detection", "/photo-detection", "Photo page"],
   ])("'%s' opens %s", async (button, path, marker) => {
     const { user } = renderWithProviders(<Detection />, {
       role: "operator",
