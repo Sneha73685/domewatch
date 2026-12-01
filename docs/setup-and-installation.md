@@ -1,18 +1,21 @@
 # Setup and Installation
 
-This guide covers what can be run from this repository: the **web console** and the optional **translation experiments**. The YOLOv8 detection backend is not part of this repository (see [features-and-status.md](features-and-status.md#missing-components)), so no backend setup steps are given.
+This guide sets up DomeWatch locally: the **detection backend** (FastAPI + YOLOv8s), the **web console** (React + Vite) and, optionally, the **translation experiments**.
 
-> **Verification note:** the web-console steps `npm ci`, `npm install`, `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` were executed during validation (Node.js 26, npm 11), and every route of the production build was loaded in a headless browser during Milestone 3. The CI workflow runs the same steps on Node 22 and 24. `npm run dev` and the translation experiments (section 4) have not been executed; the translation steps are derived from the commands inside `bhasini_translate/text_translate_working.ipynb`. Please report any step that fails.
+> **Verification note:** sections 3–6 were executed on macOS (Apple Silicon) with Python 3.12 and Node.js 26 / npm 11, and the console was tested in a real browser with image, camera and video detection. CI runs the frontend on Node 22 and 24 and the backend tests on Python 3.12 (Ubuntu). The translation experiments (section 7) have not been executed; those steps come from `bhasini_translate/text_translate_working.ipynb`.
+
+Commands use macOS/Linux paths. On Windows, use `.venv\Scripts\python` (etc.) instead of `.venv/bin/python`, and `certutil -hashfile backend\models\best.pt SHA256` instead of `shasum`.
 
 ## 1. Prerequisites
 
 | Tool | Version | Needed for |
 |---|---|---|
 | Git | any recent | Cloning |
-| Node.js | 22.13 or newer (Node 22 or 24 LTS recommended; required by the test tooling) | Web console and tests |
+| Python | **3.12** | Detection backend (dependencies are pinned for 3.12) |
+| Node.js | 22.13 or newer (22 or 24 LTS recommended) | Web console and tests |
 | npm | bundled with Node.js | Web console |
-| Python | 3.8+ (notebook metadata records 3.12) | Translation experiments only |
-| NVIDIA GPU with CUDA | optional | Faster translation; CPU works but is slow for 1B-parameter models |
+| The model checkpoint `best.pt` | SHA-256 `01d36669…7705e` | Detection (see §4); not in Git |
+| GPU | optional | Apple Silicon (MPS) or NVIDIA (CUDA) speeds up inference; CPU works |
 
 ## 2. Clone the repository
 
@@ -21,73 +24,146 @@ git clone https://github.com/Sneha73685/domewatch.git
 cd domewatch
 ```
 
-The directories `Drone-Detection-YOLOv8x/`, `bhasini_translate/IndicTrans2/` and `bhasini_translate/IndicTransToolkit/` will be **empty**. They are recorded as submodule pointers without a `.gitmodules` file, so `git submodule update --init` cannot populate them.
+All later paths are relative to this repository root. The repository has no Git submodules.
 
-## 3. Web console
-
-### 3.1 Install dependencies
+## 3. Backend environment
 
 ```bash
-npm install
+cd backend
+python3.12 -m venv .venv
+.venv/bin/python -m pip install --upgrade pip
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/pip check
 ```
 
-`package-lock.json` is in sync with `package.json`, so `npm ci` can also be used for a clean install from the lockfile.
+`requirements-dev.txt` includes `requirements.txt` (pinned runtime packages: Ultralytics 8.4.120, PyTorch 2.13.0, torchvision 0.28.0, OpenCV, NumPy, Pillow, FastAPI, Uvicorn, python-multipart) plus `pytest` and `httpx`. Install only `requirements.txt` if you do not need the tests. `pip check` should print `No broken requirements found.`
 
-With npm 11 or newer you may see an `allow-scripts` warning listing `@swc/core`, `esbuild` and `fsevents`. In validation the build, lint, type-check and tests all ran successfully without approving those install scripts.
-
-npm is the project's only package manager; `package-lock.json` is the single lockfile. Please do not commit lockfiles from other package managers.
-
-### 3.2 Run the development server
+On Linux without a GPU, you can avoid downloading CUDA libraries by installing the CPU builds of PyTorch first:
 
 ```bash
-npm run dev
+.venv/bin/pip install torch==2.13.0 torchvision==0.28.0 --index-url https://download.pytorch.org/whl/cpu
+.venv/bin/pip install -r requirements-dev.txt
 ```
 
-Open **http://localhost:8080**. The server binds to all network interfaces (`host: "::"` in `vite.config.ts`), so it is also reachable from other machines on your network. The Vite 5 dev server has open security advisories (see [dependency-and-security-audit.md](dependency-and-security-audit.md#7-milestone-5-security-review)), so on untrusted networks restrict it to your machine:
+`backend/.venv/` is ignored by Git.
+
+## 4. Restore and verify the model checkpoint
+
+DomeWatch serves one specific YOLOv8s checkpoint (single class `UAV`) from the author's UAV detection research project. **The weights file is intentionally not committed** (`backend/models/*.pt` is in `.gitignore`) and must not be uploaded to the repository. Its identity, training provenance and the authoritative restore steps are in [backend/models/PROVENANCE.md](../backend/models/PROVENANCE.md).
+
+**With the research project checked out next to DomeWatch** (`../uav-detection-research`), copy the file from the repository root:
 
 ```bash
+cp -p ../uav-detection-research/runs/detect/yolov8s_baseline/weights/best.pt backend/models/best.pt
+```
+
+**Without the research project**, obtain `best.pt` from the project owner through a private channel and place it at `backend/models/best.pt`. Any other YOLOv8 checkpoint will be rejected.
+
+Either way, verify it:
+
+```bash
+shasum -a 256 backend/models/best.pt
+# 01d36669adb95292453253905c34632a5619b42a4f6730beefb3460b5ea7705e  backend/models/best.pt
+git check-ignore backend/models/best.pt     # prints the path: the file is ignored
+```
+
+You can instead keep the file elsewhere and set `DOMEWATCH_MODEL_PATH=/path/to/best.pt` when starting the backend; the hash check still applies. The backend never downloads or trains a model.
+
+## 5. Start the backend
+
+From `backend/`:
+
+```bash
+.venv/bin/uvicorn domewatch_api.main:app --host 127.0.0.1 --port 8000
+```
+
+At startup the backend verifies the checkpoint hash, loads the model on the first available device (MPS, then CUDA, then CPU) and runs one warm-up inference. Keep this terminal open.
+
+Verify it from a second terminal:
+
+```bash
+curl http://127.0.0.1:8000/api/health
+# {"status":"ok","model_loaded":true,"device":"mps","error":null}
+
+curl http://127.0.0.1:8000/api/model
+# {"architecture":"YOLOv8s","task":"detect","classes":{"0":"UAV"}, ... }
+```
+
+`"status":"degraded"` means the model did not load; `error` says why (most often: checkpoint missing or hash mismatch — revisit §4). Interactive API docs: <http://127.0.0.1:8000/docs>.
+
+Backend settings (`DOMEWATCH_MODEL_PATH`, `DOMEWATCH_DEVICE`, `DOMEWATCH_CORS_ORIGINS`) are documented in [backend/README.md](../backend/README.md#configuration-environment-variables-all-optional).
+
+## 6. Web console
+
+### 6.1 Install and run
+
+From the repository root, in another terminal:
+
+```bash
+npm ci
 npm run dev -- --host 127.0.0.1
 ```
 
-### 3.3 Using the console
+Open **http://localhost:8080**. `npm ci` installs exactly what `package-lock.json` records; npm is the project's only package manager.
+
+With npm 11 or newer you may see an `allow-scripts` warning listing `@swc/core`, `esbuild` and `fsevents`; the build, lint, type-check and tests all run without approving those install scripts.
+
+`--host 127.0.0.1` keeps the dev server on your machine. Without it, Vite binds to all interfaces (`host: "::"` in `vite.config.ts`), and the Vite 5 dev server has open advisories (see [dependency-and-security-audit.md](dependency-and-security-audit.md)).
+
+The console talks to `http://localhost:8000` by default. To use another backend URL, copy `.env.example` to `.env.local` (ignored by Git), set `VITE_API_BASE_URL` and restart `npm run dev`. If the console runs on a port other than 8080, add its origin to `DOMEWATCH_CORS_ORIGINS` on the backend.
+
+### 6.2 Using the console
 
 1. From the landing page, open the login page.
-2. Choose **Operator** (full console) or **Authorized Personnel** (monitoring view) and enter any values. Authentication is simulated.
-3. You are redirected to `/dashboard`.
+2. Choose **Operator** or **Authorized Personnel** and enter any values (sign-in is simulated).
+3. In the sidebar, open **Detection**:
+   - **Overview** shows whether the backend is connected and the model loaded.
+   - **Image Detection**: upload a JPG, PNG or GIF.
+   - **Live Camera**: press *Start Camera* and allow camera access (needs `localhost` or HTTPS).
+   - **Video Detection**: upload an MP4 or MOV, then play it; boxes follow the playback position.
 
-Camera preview (`/camera-detection`) requires browser camera permission and a secure context (`localhost` or HTTPS).
-
-Photo and video detection (`/photo-detection`, `/video-detection`) send files to the detection service at `VITE_API_BASE_URL` (default `http://localhost:8000`). That service is not included in this repository, so without one the pages report that the service could not be reached. See the [expected API contract](architecture.md#3-detection-backend-expected-api-contract) and §5 for configuration.
-
-### 3.4 Other scripts
+### 6.3 Frontend scripts
 
 | Command | Purpose |
 |---|---|
+| `npm run dev` | Development server on port 8080 |
 | `npm run build` | Production build to `dist/` |
 | `npm run build:dev` | Build with `--mode development` (enables `lovable-tagger`) |
 | `npm run preview` | Serve the production build |
-| `npm run lint` | ESLint (all application source is TypeScript) |
+| `npm run lint` | ESLint |
 | `npm run typecheck` | Strict TypeScript check of the app, tests and config files |
-| `npm test` | Run the test suite once |
-| `npm run test:watch` | Run tests in watch mode |
+| `npm test` / `npx vitest run` | Run the test suite once |
+| `npm run test:watch` | Tests in watch mode |
 | `npm run test:coverage` | Tests with coverage report in `coverage/` |
-
-### 3.5 Tests and CI
-
-```bash
-npm test                 # 123 tests, a few seconds
-npm run test:coverage    # HTML report: coverage/index.html
-```
-
-The camera, network and detection service are mocked in tests, so no hardware or backend is needed. Every push to `main` and every pull request runs `.github/workflows/ci.yml` (install, type-check, lint, tests, build on Node 22 and 24). See [testing.md](testing.md) for the test architecture.
 
 > Use `npm run typecheck`, not `npx tsc --noEmit`: the root `tsconfig.json` only references the real projects, so the bare command checks no files.
 
-## 4. Translation experiments (optional)
+## 7. Running the tests
 
-These scripts run AI4Bharat **IndicTrans2** models locally. They are independent of the web console and do not use the Bhashini API.
+**Frontend** (repository root; no backend or camera needed, both are mocked):
 
-### 4.1 Notebook (recommended path)
+```bash
+npm run lint
+npm run typecheck
+npx vitest run
+npm run build
+```
+
+**Backend** (from `backend/`):
+
+```bash
+.venv/bin/python -m pytest                   # all 47 tests
+.venv/bin/python -m pytest -m "not model"    # 43 tests that need no checkpoint (what CI runs)
+.venv/bin/pip check
+```
+
+The 4 tests marked `model` load the real checkpoint and compare DomeWatch's detections with the research project's own inference wrapper. They are skipped automatically when `backend/models/best.pt` or `../../uav-detection-research` (override with `DOMEWATCH_RESEARCH_ROOT`) is missing, and they only read the research project. See [testing.md](testing.md).
+
+## 8. Translation experiments (optional)
+
+These scripts run AI4Bharat **IndicTrans2** models locally. They are independent of the console and the detection backend and do not use the Bhashini API.
+
+### 8.1 Notebook (recommended path)
 
 `bhasini_translate/text_translate_working.ipynb` was written for Google Colab. It installs its own dependencies and clones the required repositories:
 
@@ -98,44 +174,42 @@ These scripts run AI4Bharat **IndicTrans2** models locally. They are independent
    - clone and install `https://github.com/VarunGumma/IndicTransToolkit` in editable mode,
    - translate sample sentences English→Hindi, Hindi→English and Hindi→Marathi.
 
-Running locally instead of Colab requires adjusting the `%cd /content/...` path in the second cell.
+Running locally instead of Colab requires adjusting the `%cd /content/...` path in the second cell. Each model is roughly 1B parameters; the notebook comments list smaller distilled checkpoints (`*-dist-200M`, `*-dist-320M`).
 
-Each model download is roughly 1B parameters. The notebook comments list smaller distilled checkpoints (`*-dist-200M`, `*-dist-320M`) if memory is limited.
+### 8.2 Script
 
-### 4.2 Script
-
-`bhasini_translate/text_translate.py` translates four Hindi sample sentences into Marathi. It needs the same Python packages as the notebook, with `IndicTransToolkit` installed:
+`bhasini_translate/text_translate.py` translates four Hindi sample sentences into Marathi. It needs the same Python packages as the notebook, with `IndicTransToolkit` installed, in a separate virtual environment from the backend:
 
 ```bash
-# In a Python virtual environment, after installing the packages listed in 4.1
 git clone https://github.com/VarunGumma/IndicTransToolkit.git
 pip install --editable ./IndicTransToolkit
 python bhasini_translate/text_translate.py
 ```
 
-There is no `requirements.txt` for these scripts yet.
+There is no `requirements.txt` for these scripts.
 
-## 5. Configuration reference
+## 9. Configuration reference
 
-One setting is configured through an environment variable; copy `.env.example` to `.env.local` (ignored by Git) to change it. Restart `npm run dev` after editing. Other values are set in code:
-
-| Setting | File | Default |
+| Setting | Where | Default |
 |---|---|---|
+| Backend URL used by the console | `VITE_API_BASE_URL` in `.env.local` | `http://localhost:8000` |
+| Checkpoint path | `DOMEWATCH_MODEL_PATH` | `backend/models/best.pt` |
+| Inference device preference | `DOMEWATCH_DEVICE` (comma-separated `mps`, `cuda`, `cpu`) | `mps,cuda,cpu` |
+| Origins allowed to call the backend | `DOMEWATCH_CORS_ORIGINS` (comma-separated) | `http://localhost:8080,http://127.0.0.1:8080` |
+| Upload limits, frame sampling, thresholds | `backend/domewatch_api/config.py` | 20 MB images, 200 MB videos, ≤ 300 frames, `conf=0.25`, `iou=0.7` |
 | Dev server host and port | `vite.config.ts` | `::`, `8080` |
-| Import alias `@` | `vite.config.ts`, `tsconfig*.json` | `./src` |
-| Detection service base URL | `VITE_API_BASE_URL` (`.env.local`), read in `src/services/api.ts` | `http://localhost:8000` |
-| Default theme | `src/components/ThemeProvider.tsx` | `dark` |
-| Default / fallback language | `src/i18n/config.ts` | `en` |
-| Translation model and languages | `bhasini_translate/text_translate.py` | `ai4bharat/indictrans2-indic-indic-1B`, `hin_Deva → mar_Deva` |
+| Default theme / language | `src/components/ThemeProvider.tsx`, `src/i18n/config.ts` | `dark`, `en` |
 
-## 6. Troubleshooting
+## 10. Troubleshooting
 
-| Symptom | Cause |
+| Symptom | Cause and fix |
 |---|---|
-| `npm run lint` shows 4 warnings | Expected: `react-refresh/only-export-components` warnings that only affect hot reload (see [features-and-status.md](features-and-status.md#code-quality)) |
+| Console: "Could not reach the detection backend at …" | Backend not running, wrong `VITE_API_BASE_URL`, or the console's origin is not in `DOMEWATCH_CORS_ORIGINS` |
+| Console: "Detection model unavailable: …"; health shows `degraded` | Checkpoint missing at `backend/models/best.pt` or its SHA-256 differs; see §4 |
+| `pip install` fails resolving `torch==2.13.0` | Not Python 3.12; recreate the venv with `python3.12 -m venv .venv` |
+| `ImportError: libGL.so.1` on Linux | `opencv-python` needs the system OpenGL library: `sudo apt-get install libgl1` |
+| Camera does not start | Camera permission denied, camera used by another app, or page not served from `localhost`/HTTPS |
+| Video boxes update in steps | Expected on long videos: at most 300 frames are analysed (see the stride shown on the page) |
+| `npm run lint` shows 4 warnings | Expected: `react-refresh/only-export-components`, hot-reload only |
 | Tests fail with `Cannot read properties of undefined (reading 'getItem')` | Running Vitest with a custom config on Node 25+: keep `execArgv: ["--no-experimental-webstorage"]` from `vitest.config.ts` |
-| `npm ci` prints `EBADENGINE` warnings (e.g. for `jsdom`), or tests fail to start | Node.js older than 22.13; upgrade to Node 22 or 24 LTS |
-| Build warns that a chunk is larger than 500 kB | Not expected: since Milestone 5 the Analytics page is a separate chunk and the initial bundle (~500 kB) is just under Vite's warning limit. A warning means the bundle has grown; see [bundle-analysis.md](bundle-analysis.md) |
-| Photo/video detection reports "Could not reach the detection service" | No detection service at `VITE_API_BASE_URL`, or it does not allow cross-origin requests from the front end |
-| Camera does not start | Camera permission denied, or page not served over `localhost`/HTTPS |
-| Empty `Drone-Detection-YOLOv8x/` folder | Expected: submodule pointer without `.gitmodules` |
+| `npm ci` prints `EBADENGINE` warnings or tests fail to start | Node.js older than 22.13; upgrade to Node 22 or 24 LTS |

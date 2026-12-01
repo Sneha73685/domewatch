@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 
 // These tests exercise the UI over the in-memory mock store. No countermeasure
 // hardware exists; the page is a simulation and must say so.
@@ -33,11 +33,13 @@ describe("Countermeasures (operator)", () => {
     expect(screen.queryByText("Failed to load countermeasures")).not.toBeInTheDocument();
   });
 
-  it("does not show a mobile menu button, because its sidebar is always visible (regression)", async () => {
-    renderWithProviders(<Countermeasures />, { role: "operator" });
+  it("uses the shared layout, with a mobile navigation menu like the other pages", async () => {
+    const { user } = renderWithProviders(<Countermeasures />, { role: "operator", route: "/countermeasures" });
     await screen.findByText("Drone Jamming");
 
-    expect(screen.queryByRole("button", { name: "Open navigation menu" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Open navigation menu" }));
+    const dialog = await screen.findByRole("dialog", { name: "Navigation menu" });
+    expect(within(dialog).getByRole("link", { name: "Countermeasures" })).toHaveAttribute("aria-current", "page");
   });
 
   it("labels the page as a simulation", async () => {

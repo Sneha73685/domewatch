@@ -1,17 +1,23 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
 import { Radio, Lock, Shield, Target, Bell, Package } from "lucide-react";
 import { Logo } from "@/components/Logo";
 
+type FeatureStatus = "Partial" | "Demo" | "Coming soon";
+
 export default function Landing() {
   const navigate = useNavigate();
-  
+  // Both "Access System" buttons share this one action.
+  const accessSystem = () => navigate("/login");
+
   return (
     <div className="min-h-screen bg-dome-dark">
       <div className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-r from-dome-purple/20 to-transparent" />
-        <div className="container mx-auto px-4 py-20">
+        {/* Decorative: must not cover the hero content or intercept its clicks. */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-r from-dome-purple/20 to-transparent" />
+        <div className="relative container mx-auto px-4 py-20">
           <div className="flex flex-col items-center text-center">
             <Logo size="lg" className="mb-6" />
             <h1 className="text-5xl md:text-7xl font-bold text-white mb-6">
@@ -21,10 +27,10 @@ export default function Landing() {
               Securing the skies, one drone at a time
             </p>
             <div className="flex flex-col sm:flex-row gap-4">
-              <Button 
+              <Button
                 size="lg"
-                className="bg-dome-purple hover:bg-dome-purple-dark text-white"
-                onClick={() => navigate("/login")}
+                className="bg-dome-purple hover:bg-dome-purple-dark text-white border border-dome-purple-light/20"
+                onClick={accessSystem}
               >
                 Access System <Lock className="ml-2" />
               </Button>
@@ -39,25 +45,32 @@ export default function Landing() {
             Key Defense Features
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-            <FeatureCard 
-              icon={<Radio className="h-12 w-12 text-dome-purple" />}
+            <FeatureCard
+              icon={<Radio className="h-12 w-12 text-dome-purple-light" />}
               title="Dual Detection"
               description="Combined AI and RF technology for enhanced threat identification"
+              status="Partial"
+              statusNote="AI visual detection (YOLOv8) works today; RF detection is coming soon"
             />
-            <FeatureCard 
-              icon={<Bell className="h-12 w-12 text-dome-purple" />}
+            <FeatureCard
+              icon={<Bell className="h-12 w-12 text-dome-purple-light" />}
               title="Real-time Alerts"
               description="Instant notification system for immediate response"
+              status="Demo"
+              statusNote="Alerts in the console are sample data"
             />
-            <FeatureCard 
-              icon={<Package className="h-12 w-12 text-dome-purple" />}
+            <FeatureCard
+              icon={<Package className="h-12 w-12 text-dome-purple-light" />}
               title="Portable Setup"
               description="Deploy anywhere with compact, mobile defense units"
+              status="Coming soon"
             />
-            <FeatureCard 
-              icon={<Target className="h-12 w-12 text-dome-purple" />}
+            <FeatureCard
+              icon={<Target className="h-12 w-12 text-dome-purple-light" />}
               title="Targeted Jamming"
               description="Precision countermeasures for threat neutralization"
+              status="Coming soon"
+              statusNote="The console's countermeasures page is a simulation"
             />
           </div>
         </div>
@@ -82,10 +95,10 @@ export default function Landing() {
             Explore the DomeWatch operator console prototype
           </p>
           <div className="flex justify-center gap-4">
-            <Button 
+            <Button
               size="lg"
-              className="bg-dome-purple hover:bg-dome-purple-dark text-white"
-              onClick={() => navigate("/login")}
+              className="bg-dome-purple hover:bg-dome-purple-dark text-white border border-dome-purple-light/20"
+              onClick={accessSystem}
             >
               <Shield className="mr-2" />
               Access System
@@ -96,7 +109,7 @@ export default function Landing() {
 
       <footer className="bg-dome-dark border-t border-dome-purple/10 py-8">
         <div className="container mx-auto px-4">
-          <div className="flex justify-between items-center">
+          <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-center">
             <div className="flex items-center space-x-2">
               <Logo size="sm" />
               <span className="text-white font-bold">DomeWatch</span>
@@ -111,19 +124,32 @@ export default function Landing() {
   );
 }
 
-function FeatureCard({ icon, title, description }: { 
-  icon: React.ReactNode; 
-  title: string; 
+const STATUS_STYLES: Record<FeatureStatus, string> = {
+  Partial: "border-dome-green/40 text-dome-green",
+  Demo: "border-dome-yellow/40 text-dome-yellow",
+  "Coming soon": "border-dome-purple-light/30 text-muted-foreground",
+};
+
+/** Describes a feature. Not a link: the status says how much of it exists. */
+function FeatureCard({ icon, title, description, status, statusNote }: {
+  icon: React.ReactNode;
+  title: string;
   description: string;
+  status: FeatureStatus;
+  statusNote?: string;
 }) {
   return (
-    <Card className="bg-dome-dark border-dome-purple/10 hover:border-dome-purple/30 transition-all">
-      <CardContent className="p-6 flex flex-col items-center text-center">
+    <Card className="bg-dome-dark border-dome-purple/10">
+      <CardContent className="p-6 flex h-full flex-col items-center text-center">
         <div className="h-20 w-20 rounded-full bg-dome-purple/10 flex items-center justify-center mb-4">
           {icon}
         </div>
         <h3 className="text-xl font-semibold text-white mb-2">{title}</h3>
         <p className="text-dome-purple-light">{description}</p>
+        <div className="mt-auto pt-4">
+          <Badge variant="outline" className={STATUS_STYLES[status]}>{status}</Badge>
+          {statusNote && <p className="mt-2 text-xs text-muted-foreground">{statusNote}</p>}
+        </div>
       </CardContent>
     </Card>
   );
@@ -133,7 +159,7 @@ function StatCard({ number, label }: { number: string; label: string }) {
   return (
     <Card className="bg-dome-darker border-dome-purple/10">
       <CardContent className="p-6 text-center">
-        <div className="text-4xl font-bold text-dome-purple mb-2">{number}</div>
+        <div className="text-4xl font-bold text-white mb-2">{number}</div>
         <div className="text-dome-purple-light">{label}</div>
       </CardContent>
     </Card>

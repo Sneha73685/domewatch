@@ -4,99 +4,125 @@ Each feature is classified by what the code in this repository actually does, ve
 
 | Status | Meaning |
 |---|---|
-| ✅ **Implemented** | Works as described, end to end, with the code in this repository |
-| 🟡 **Partially implemented** | Real code path exists but is incomplete or depends on something not in this repository |
-| 🔵 **Simulated** | UI exists, but behaviour is faked (hard-coded data, toasts, in-memory mock). The UI labels these as demo data or simulation |
-| 📋 **Planned** | Part of the DomeWatch vision; no code in this repository |
+| ✅ **Implemented** | Works end to end with the code in this repository (the detection features also need the locally restored checkpoint) |
+| 🟡 **Partial** | A real code path exists but is incomplete |
+| 🔵 **Simulated** | UI exists, but behaviour is a demonstration (hard-coded data, in-memory mock). The UI labels these as demo data or simulation |
+| ❌ **Not implemented** | Part of the DomeWatch vision; no code in this repository |
 
 ## Summary
 
-| Feature | Status | Evidence |
-|---|---|---|
-| Landing page | ✅ Implemented | `src/pages/Landing.tsx` (performance figures are labelled as design targets) |
-| Routing and navigation | ✅ Implemented | `src/App.tsx`, `src/components/dashboard/Sidebar.tsx` (every link resolves to a route) |
-| Dark/light theme (persisted, including notifications) | ✅ Implemented | `src/components/ThemeProvider.tsx`, `src/components/ui/sonner.tsx` |
-| Responsive layout with mobile sidebar sheet | ✅ Implemented | `src/pages/Dashboard.tsx` and other dashboard pages |
-| Role-based views (Operator / Personnel) | ✅ Implemented (UI only) | `src/hooks/use-user-role.ts`; applied consistently in Header, Sidebar, Dashboard and Countermeasures. Not access control |
-| UI language switching (en/hi/mr), remembered between visits | 🟡 Partial | `src/i18n/config.ts`: 7 keys, none of which translate application content in use; all visible UI text is hard-coded English, so switching language changes nothing on screen |
-| Webcam feed | 🟡 Partial | `src/pages/CameraDetection.tsx`: live preview only; no detection. The page says so |
-| Photo drone detection | 🟡 Partial | `src/pages/PhotoDetection.tsx` → `src/services/api.ts` (`POST /predict/image`). Requires the external detection service |
-| Video drone detection | 🟡 Partial | `src/pages/VideoDetection.tsx` → `src/services/api.ts` (`POST /predict/video`). Requires the external detection service |
-| Detection-service client | 🟡 Partial | `src/services/api.ts`: implements the documented contract with clear error messages; not verified against a running backend because none is available |
-| Hindi/English/Marathi text translation | 🟡 Partial (standalone) | `bhasini_translate/`: IndicTrans2 scripts, not connected to the app |
-| Authentication | 🔵 Simulated | `src/components/auth/*LoginForm.tsx`: any input accepted; the login screen says so |
-| Dashboard statistics, threat level, system status | 🔵 Simulated | `src/pages/Dashboard.tsx`, `src/components/dashboard/*`: hard-coded values |
-| Aerial surveillance map | 🔵 Simulated | `src/components/dashboard/DetectionMap.tsx`: random marker movement |
-| Alert timeline and Alerts page | 🔵 Simulated | `AlertTimeline.tsx`, `src/pages/Alerts.tsx`: sample alerts; *Resolve* changes them locally (not saved); Respond, Details, history and export report "not available" |
-| Analytics charts | 🔵 Simulated | `src/pages/Analytics.tsx` (lazy-loaded): static arrays; export/filters report "not available" |
-| Detection systems panel (calibrate, scan RF, update AI) | 🔵 Simulated | `src/pages/Detection.tsx`: status values are demo data; actions report "not available" |
-| Countermeasures (jamming, geofencing, interception) | 🔵 Simulated | `src/pages/Countermeasures.tsx` + `src/lib/mongodb.ts`: in-memory toggles, labelled "Simulation • No hardware connected" |
-| Operator management | 🔵 Simulated | `src/pages/Operators.tsx`: static list; actions report "not available" |
-| Settings (save, API key, password, 2FA) | 🔵 Simulated | `src/pages/Settings.tsx`: not persisted; actions report "not available" |
-| Database persistence | 🔵 Simulated | `src/lib/mongodb.ts`: in-memory mock, reset on reload |
-| YOLOv8 visual drone detection | 📋 Not in repository | `Drone-Detection-YOLOv8x` is an empty submodule pointer |
-| Detection logging with timestamps | 📋 Planned | No code |
-| RF signal analysis / AI–RF fusion | 📋 Planned | No code |
-| Targeted RF countermeasures | 📋 Planned | No code |
-| Offline edge processing | 📋 Planned | No code |
-| Bhashini API integration | 📋 Planned | No code calls the Bhashini platform |
-| SMS / email / siren alerts | 📋 Planned | No code |
+### Implemented
+
+| Feature | Evidence |
+|---|---|
+| YOLOv8s UAV visual detection (one class, `UAV`) | `backend/domewatch_api/detector.py`; checkpoint identity in `backend/models/PROVENANCE.md` |
+| Checkpoint verification (SHA-256) and degraded mode when the model is unavailable | `backend/domewatch_api/detector.py`, `main.py` |
+| Image upload and inference with box overlay, per-detection class and confidence, inference time | `src/pages/PhotoDetection.tsx` → `POST /api/detect/image` |
+| Live browser-camera inference, sequential frames (at most 5/s, one request in flight) | `src/pages/CameraDetection.tsx` → `POST /api/detect/image` |
+| Uploaded-video analysis (≤ 300 sampled frames) with overlays synchronised to playback time | `src/pages/VideoDetection.tsx`, `src/lib/detection.ts` → `POST /api/detect/video` |
+| Backend health and model status (backend state, model, device, classes) | `src/pages/Detection.tsx` → `GET /api/health`, `GET /api/model` |
+| Typed API client with response validation and specific error messages | `src/services/api.ts` |
+| Landing page | `src/pages/Landing.tsx` (performance figures are labelled as design targets) |
+| Routing and navigation, including the grouped Detection section in the sidebar | `src/App.tsx`, `src/components/dashboard/Sidebar.tsx` |
+| Dark/light theme (persisted, including notifications) | `src/components/ThemeProvider.tsx`, `src/components/ui/sonner.tsx` |
+| Responsive layout with mobile sidebar sheet | `src/components/dashboard/AppLayout.tsx` |
+| Role-based views (Operator / Personnel), UI only, not access control | `src/hooks/use-user-role.ts` |
+
+### Partial
+
+| Feature | Evidence |
+|---|---|
+| UI language switching (en/hi/mr), remembered between visits | `src/i18n/config.ts`: the selector works, but all visible UI text is hard-coded English, so switching language changes nothing on screen |
+| Hindi/English/Marathi text translation | `bhasini_translate/`: standalone IndicTrans2 scripts, not connected to the app |
+
+### Simulated / demonstration
+
+| Feature | Evidence |
+|---|---|
+| RF monitoring | `src/pages/Detection.tsx`: demo values; *Scan New Frequencies* and similar actions are disabled ("Coming soon" / "Not available") |
+| Threat analysis | `src/pages/Detection.tsx`: demo values; no classification beyond the detector's `UAV` class |
+| Countermeasures (jamming, geofencing, interception) | `src/pages/Countermeasures.tsx` + `src/lib/mongodb.ts`: in-memory toggles, labelled "Simulation • No hardware connected" |
+| Dashboard statistics, threat level, system status | `src/pages/Dashboard.tsx`, `src/components/dashboard/*`: hard-coded values, labelled "Demo data" |
+| Aerial surveillance map | `src/components/dashboard/DetectionMap.tsx`: random marker movement |
+| Alert timeline and Alerts page | `AlertTimeline.tsx`, `src/pages/Alerts.tsx`: sample alerts; *Resolve* changes them locally (not saved) |
+| Analytics charts | `src/pages/Analytics.tsx` (lazy-loaded): static arrays |
+| Authentication | `src/components/auth/*LoginForm.tsx`: any input accepted; the login screen says so |
+| Operator management | `src/pages/Operators.tsx`: static list; actions disabled |
+| Settings (save, API key, password, 2FA) | `src/pages/Settings.tsx`: only *Dark Mode* works; the rest is not persisted or disabled |
+| Database persistence | `src/lib/mongodb.ts`: in-memory mock, reset on reload |
+
+### Not implemented
+
+| Feature | Notes |
+|---|---|
+| RF signal detection hardware integration | No code reads any RF hardware |
+| RF jamming or any countermeasure hardware | No code controls any hardware |
+| AI–RF fusion | Detection is visual only |
+| Fully operational or autonomous defence | DomeWatch only reports detections to an operator |
+| Production-grade deployment and security | No authentication on the console or the backend, no TLS, no deployment configuration |
+| Tracking / temporal consistency across frames | Each frame is detected independently |
+| Detection logging, persistent alerts, SMS / email / siren alerts | Detections are shown, not stored |
+| Offline edge-hardware packaging | The backend runs locally but is not packaged for edge devices |
+| Bhashini API integration | No code calls the Bhashini platform |
 
 ## Feature details
 
-### Detection workflow
+### Detection workflows
 
-The `/detection` page links to three media workflows:
+All three workflows require the backend (`backend/`) to be running with the checkpoint restored. Without it, the pages show either "Could not reach the detection backend at …" (not running, or CORS refused) or "Detection model unavailable: …" (running in degraded mode).
 
-- **Camera detection** (`/camera-detection`): requests camera access with `navigator.mediaDevices.getUserMedia` and plays the stream in a `<video>` element. Start/stop works, the camera is released when leaving the page, and permission errors are reported. Frames are **not** analysed; the page states that live detection requires the detection service.
-- **Photo detection** (`/photo-detection`): validates JPG/PNG/GIF and sends the file to `POST {VITE_API_BASE_URL}/predict/image`. On success it reports the number of detected objects and offers the annotated image from the returned `result_image_url`. Without a reachable service it shows "Could not reach the detection service at …".
-- **Video detection** (`/video-detection`): validates MP4/MOV and sends the file to `POST {VITE_API_BASE_URL}/predict/video`. On success it offers the processed video returned by the service. Without a reachable service it shows the same error. (Before Milestone 3 this page simulated a 4-second analysis and returned the original file.)
+- **Image detection** (`/photo-detection`): validates JPG/PNG/GIF in the browser, shows the image with detection boxes and labels ("UAV 87%"), a list of detections with confidence and box, the detection count and the inference time.
+- **Live camera** (`/camera-detection`): the browser opens the camera only after *Start Camera*, captures one JPEG frame at a time, waits for its result and only then captures the next (at most 5 per second). Boxes show the latest result and may lag the live picture slightly. The camera is released on *Stop Camera* and when leaving the page. Errors pause detection with a visible message and retry after 2 s.
+- **Video detection** (`/video-detection`): validates MP4/MOV, uploads the file once, and plays the original file locally with boxes from the sampled frame that matches the current playback position, including after seeking. The page reports the number of sampled frames with detections, the sampling stride and the mean inference time.
 
-Both upload pages state, below the upload area, that analysis requires the detection service and that it is not included in this repository. The API contract is in [architecture.md](architecture.md#3-detection-backend-expected-api-contract).
+How each flow works internally is described in [architecture.md](architecture.md#3-detection-flow).
+
+### Detection overview
+
+`/detection` shows the live backend state (connected or unreachable), whether the YOLOv8 model is loaded (with the reason when the backend is degraded), the inference device and the model's classes. The RF Monitoring and Threat Analysis cards next to it are demo data, as the page footer states.
 
 ### Countermeasures
 
-`/countermeasures` lists three countermeasures from the mock database. Operators can toggle them individually or activate/deactivate all; personnel see the page view-only. Changes are kept in the in-memory mock until the page is reloaded. **No RF jamming, geofencing or interception is performed**; the page and its notifications say so.
+`/countermeasures` lists three countermeasures from the mock database. Operators can toggle them individually or all at once; personnel see the page view-only. **No RF jamming, geofencing or interception is performed**; the page and its notifications say so.
 
 ### Translation
 
-The web UI offers English, हिंदी and मराठी, and remembers the choice, but there is no translated application content yet. Translations exist for the app title, subtitle and theme labels, but no component displays them; the only translated strings shown are the language names in the menu, which are the same in every language. Switching language therefore does not change any visible text. Separately, `bhasini_translate/` contains IndicTrans2 experiments (see [setup-and-installation.md](setup-and-installation.md#4-translation-experiments-optional)); these are not used by the UI and do **not** call Bhashini.
+The web UI offers English, हिंदी and मराठी and remembers the choice, but no application text is translated yet. Separately, `bhasini_translate/` contains IndicTrans2 experiments (see [setup-and-installation.md](setup-and-installation.md#8-translation-experiments-optional)); these are not used by the UI and do **not** call Bhashini.
 
 ## Known issues
 
-Issues are listed with their location so they can be addressed in later milestones.
+### Detection
+
+| Issue | Location |
+|---|---|
+| The checkpoint is not distributed with the repository; it must be restored locally (see `backend/models/PROVENANCE.md`) | `backend/models/` |
+| Video analysis samples at most 300 frames, so on long videos boxes update only every `stride` frames | `backend/domewatch_api/config.py` (`max_video_frames`) |
+| Camera boxes trail fast motion by one request round trip | `src/pages/CameraDetection.tsx` |
+| Detections are a qualitative demonstration, not an accuracy measurement | See `backend/models/PROVENANCE.md` |
 
 ### Missing components
 
 | Issue | Location |
 |---|---|
-| Detection backend and YOLOv8 model are not in the repository | `Drone-Detection-YOLOv8x` (empty submodule pointer, no `.gitmodules`) |
-| IndicTrans2 / IndicTransToolkit directories are empty | `bhasini_translate/IndicTrans2`, `bhasini_translate/IndicTransToolkit` (submodule pointers, no `.gitmodules`) |
-| No end-to-end browser tests or tests against a real detection service; the static Landing and Operators pages are untested | See [testing.md](testing.md#known-gaps) |
-
-### Functional limitations
-
-| Issue | Location |
-|---|---|
-| The detection-service client has not been exercised against a real backend; the service must also allow CORS from the front-end origin | `src/services/api.ts` |
-| When `result_image_url` is on another origin, browsers ignore the `download` attribute and open the image in a new tab instead | `src/pages/PhotoDetection.tsx` |
-| Countermeasures has no mobile sidebar sheet (unlike the other dashboard pages) | `src/pages/Countermeasures.tsx` |
+| The original hackathon detection repository is not linked (its URL was never recorded); the former empty submodule pointer was removed | [architecture.md](architecture.md#6-removed-submodule-pointers) |
+| No automated end-to-end browser tests; real camera and real-model behaviour were verified manually | See [testing.md](testing.md#known-gaps) |
 
 ### Security and trust
 
 | Issue | Location |
 |---|---|
 | No real authentication; all routes are public; the role is a client-side UI preference | `src/hooks/use-user-role.ts`, `src/App.tsx` |
+| The backend has no authentication; keep it bound to `127.0.0.1` | `backend/README.md` |
 | Third-party script loaded on every page without integrity pinning (Lovable editor; kept pending confirmation) | `index.html` (`cdn.gpteng.co/gptengineer.js`) |
 | Dev server listens on all interfaces (relevant to the open Vite advisories) | `vite.config.ts` (`host: "::"`) |
-| Default detection-service URL is plain HTTP (configurable via `VITE_API_BASE_URL`) | `src/services/api.ts` |
-| Upload validation checks only the browser-reported MIME type; there is no client-side size limit | `src/pages/PhotoDetection.tsx`, `src/pages/VideoDetection.tsx` |
+| Default backend URL is plain HTTP (configurable via `VITE_API_BASE_URL`) | `src/services/api.ts` |
+| Upload validation in the browser checks only the reported MIME type; size limits are enforced by the backend (20 MB images, 200 MB videos) | `src/lib/file-validation.ts`, `backend/domewatch_api/config.py` |
 | Translation scripts load models with `trust_remote_code=True` | `bhasini_translate/` |
 
 ### Code quality
 
 | Issue | Location |
 |---|---|
-| `npm run lint`: 0 errors, 4 warnings, all `react-refresh/only-export-components` (Fast Refresh only, no runtime effect). `button`/`badge` export their style variants (shadcn convention) and `ThemeProvider`/`MongoDBContext` export a hook next to the provider | `src/components/ui/button.tsx`, `src/components/ui/badge.tsx`, `src/components/ThemeProvider.tsx`, `src/context/MongoDBContext.tsx` |
-| Initial JavaScript is ~500 kB after lazy-loading Analytics (was ~879 kB); further splitting offers little | [bundle-analysis.md](bundle-analysis.md) |
-| `npm audit` reports 4 findings (3 moderate, 1 high) from Vite 5 (dev server) and React Router 6; none reachable in the production bundle. Closing them needs major upgrades | [dependency-and-security-audit.md](dependency-and-security-audit.md#7-milestone-5-security-review) |
+| `npm run lint`: 0 errors, 4 warnings, all `react-refresh/only-export-components` (Fast Refresh only, no runtime effect) | `src/components/ui/button.tsx`, `src/components/ui/badge.tsx`, `src/components/ThemeProvider.tsx`, `src/context/MongoDBContext.tsx` |
+| `npm audit` reports findings from Vite 5 (dev server) and React Router 6; none reachable in the production bundle. Closing them needs major upgrades | [dependency-and-security-audit.md](dependency-and-security-audit.md) |
+| Backend tests print a Starlette deprecation warning about `httpx` in `TestClient` (test-only, no runtime effect) | `backend/requirements-dev.txt` |

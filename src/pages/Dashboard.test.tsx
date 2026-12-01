@@ -21,9 +21,9 @@ describe("Dashboard (operator)", () => {
     expect(screen.getByText("Currently active")).toBeInTheDocument();
 
     const nav = within(sidebar());
-    expect(nav.getByRole("button", { name: "Countermeasures" })).toBeEnabled();
-    expect(nav.getByRole("button", { name: "Operators" })).toBeInTheDocument();
-    expect(nav.getByRole("button", { name: "Settings" })).toBeInTheDocument();
+    expect(nav.getByRole("link", { name: "Countermeasures" })).toHaveAttribute("href", "/countermeasures");
+    expect(nav.getByRole("link", { name: "Operators" })).toHaveAttribute("href", "/operators");
+    expect(nav.getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
   });
 
   it("labels its figures as demo data", () => {
@@ -44,17 +44,18 @@ describe("Dashboard (personnel)", () => {
     expect(screen.getByText("Monitoring clearance")).toBeInTheDocument();
 
     const nav = within(sidebar());
-    expect(nav.getByRole("button", { name: "Countermeasures" })).toBeDisabled();
-    expect(nav.queryByRole("button", { name: "Operators" })).not.toBeInTheDocument();
-    expect(nav.queryByRole("button", { name: "Settings" })).not.toBeInTheDocument();
+    expect(nav.getByRole("button", { name: "Countermeasures Operators only" })).toBeDisabled();
+    expect(nav.queryByRole("link", { name: "Countermeasures" })).not.toBeInTheDocument();
+    expect(nav.queryByRole("link", { name: "Operators" })).not.toBeInTheDocument();
+    expect(nav.queryByRole("link", { name: "Settings" })).not.toBeInTheDocument();
   });
 
   it("has no links to the non-existent logs and reports pages (regression)", () => {
     renderWithProviders(<Dashboard />, { role: "personnel" });
 
     const nav = within(sidebar());
-    expect(nav.queryByRole("button", { name: "Monitoring Logs" })).not.toBeInTheDocument();
-    expect(nav.queryByRole("button", { name: "Reports" })).not.toBeInTheDocument();
+    expect(nav.queryByText("Monitoring Logs")).not.toBeInTheDocument();
+    expect(nav.queryByText("Reports")).not.toBeInTheDocument();
   });
 });
 
@@ -65,7 +66,7 @@ describe("Dashboard navigation", () => {
       routes: { "/alerts": <p>Alerts page</p> },
     });
 
-    await user.click(within(sidebar()).getByRole("button", { name: "Alerts" }));
+    await user.click(within(sidebar()).getByRole("link", { name: "Alerts" }));
 
     expect(screen.getByText("Alerts page")).toBeInTheDocument();
   });
@@ -85,7 +86,7 @@ describe("Dashboard navigation", () => {
     await user.click(screen.getByRole("button", { name: "Open navigation menu" }));
 
     const dialog = await screen.findByRole("dialog", { name: "Navigation menu" });
-    expect(within(dialog).getByRole("button", { name: "Alerts" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("link", { name: "Alerts" })).toBeInTheDocument();
     const messages = [...consoleError.mock.calls, ...consoleWarn.mock.calls].map(call => String(call[0]));
     expect(messages.filter(message => /DialogContent|Description/.test(message))).toEqual([]);
   });

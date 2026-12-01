@@ -1,10 +1,9 @@
 
 import { useState } from "react";
-import { Header } from "@/components/dashboard/Header";
-import { Sidebar } from "@/components/dashboard/Sidebar";
+import { AppLayout } from "@/components/dashboard/AppLayout";
 import { AlertTriangle, Clock, MapPin, Info } from "lucide-react";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { ComingSoonButton } from "@/components/ComingSoonButton";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 
@@ -67,10 +66,7 @@ const sampleAlerts: SampleAlert[] = [
   }
 ];
 
-const NOT_AVAILABLE = "Not available in this prototype: alerts are sample data and no alert service is connected.";
-
 export default function Alerts() {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [alerts, setAlerts] = useState(sampleAlerts);
 
   const resolveAlert = (id: number) => {
@@ -81,142 +77,121 @@ export default function Alerts() {
     });
   };
 
-  const showNotAvailable = (action: string) => {
-    toast.info(action, { description: NOT_AVAILABLE });
-  };
 
-  
+
   return (
-    <div className="flex min-h-screen bg-dome-dark">
-      {/* Sidebar for larger screens */}
-      <div className="hidden lg:block">
-        <Sidebar activePage="alerts" />
-      </div>
-      
-      {/* Mobile sidebar */}
-      <Sheet open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
-        <SheetContent side="left" className="p-0 w-64 border-dome-purple/10 bg-dome-darker" aria-describedby={undefined}>
-          <SheetTitle className="sr-only">Navigation menu</SheetTitle>
-          <Sidebar activePage="alerts" />
-        </SheetContent>
-      </Sheet>
-      
-      <div className="flex flex-col flex-1">
-        <Header onMenuClick={() => setIsSidebarOpen(true)} />
-        
-        <main className="flex-1 p-4 md:p-6">
-          <div className="grid gap-4 md:gap-6">
-            <div className="flex justify-between items-center">
-              <h1 className="text-2xl font-bold text-white">Alerts & Notifications</h1>
-              <Badge variant="outline" className="bg-dome-purple/10 text-dome-purple-light border-dome-purple/30">
-                {alerts.filter(a => a.status === "active" || a.status === "investigating").length} Active
-              </Badge>
-            </div>
-            
-            <div className="space-y-4">
-              {alerts.map((alert) => (
-                <div 
-                  key={alert.id}
-                  className={`bg-dome-darker border rounded-lg p-4 ${
-                    alert.severity === "critical" 
-                      ? "border-dome-red/30" 
-                      : alert.severity === "warning"
-                        ? "border-yellow-600/30"
-                        : "border-dome-purple/30"
-                  }`}
-                >
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-start gap-3">
-                      <div className={`p-2 rounded-full shrink-0 ${
-                        alert.severity === "critical" 
-                          ? "bg-dome-red/10" 
-                          : alert.severity === "warning"
-                            ? "bg-yellow-600/10"
-                            : "bg-dome-purple/10"
-                      }`}>
-                        {alert.severity === "critical" ? (
-                          <AlertTriangle className={`h-5 w-5 text-dome-red`} />
-                        ) : alert.severity === "warning" ? (
-                          <AlertTriangle className={`h-5 w-5 text-yellow-500`} />
-                        ) : (
-                          <Info className={`h-5 w-5 text-dome-purple-light`} />
-                        )}
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h3 className="font-semibold text-white">{alert.title}</h3>
-                          <Badge className={`text-xs ${
-                            alert.status === "active" 
-                              ? "bg-dome-red/10 text-dome-red" 
-                              : alert.status === "investigating"
-                                ? "bg-yellow-600/10 text-yellow-500"
-                                : alert.status === "pending"
-                                  ? "bg-dome-purple/10 text-dome-purple-light"
-                                  : "bg-green-700/10 text-green-500"
-                          }`}>
-                            {alert.status.charAt(0).toUpperCase() + alert.status.slice(1)}
-                          </Badge>
-                        </div>
-                        <p className="text-sm text-muted-foreground mt-1">{alert.description}</p>
-                        <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 mt-2 text-xs text-muted-foreground">
-                          <div className="flex items-center">
-                            <Clock className="h-3 w-3 mr-1" />
-                            <span>{alert.time}</span>
-                          </div>
-                          <div className="flex items-center">
-                            <MapPin className="h-3 w-3 mr-1" />
-                            <span>{alert.location}</span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                    
-                    <div className="flex gap-2">
-                      {(alert.status === "active" || alert.status === "investigating") && (
-                        <Button 
-                          size="sm" 
-                          variant="outline"
-                          className="border-dome-purple/30 text-dome-purple-light hover:bg-dome-purple/10"
-                          aria-label={`Resolve: ${alert.title}`}
-                          onClick={() => resolveAlert(alert.id)}
-                        >
-                          Resolve
-                        </Button>
+    <AppLayout>
+      <main className="flex-1 p-4 md:p-6">
+        <div className="grid gap-4 md:gap-6">
+          <div className="flex justify-between items-center">
+            <h1 className="text-2xl font-bold text-white">Alerts & Notifications</h1>
+            <Badge variant="outline" className="bg-dome-purple/10 text-dome-purple-light border-dome-purple/30">
+              {alerts.filter(a => a.status === "active" || a.status === "investigating").length} Active
+            </Badge>
+          </div>
+
+          <div className="space-y-4">
+            {alerts.map((alert) => (
+              <div
+                key={alert.id}
+                className={`bg-dome-darker border rounded-lg p-4 ${
+                  alert.severity === "critical"
+                    ? "border-dome-red/30"
+                    : alert.severity === "warning"
+                      ? "border-yellow-600/30"
+                      : "border-dome-purple/30"
+                }`}
+              >
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="flex items-start gap-3">
+                    <div className={`p-2 rounded-full shrink-0 ${
+                      alert.severity === "critical"
+                        ? "bg-dome-red/10"
+                        : alert.severity === "warning"
+                          ? "bg-yellow-600/10"
+                          : "bg-dome-purple/10"
+                    }`}>
+                      {alert.severity === "critical" ? (
+                        <AlertTriangle className={`h-5 w-5 text-dome-red`} />
+                      ) : alert.severity === "warning" ? (
+                        <AlertTriangle className={`h-5 w-5 text-yellow-500`} />
+                      ) : (
+                        <Info className={`h-5 w-5 text-dome-purple-light`} />
                       )}
-                      <Button 
-                        size="sm" 
-                        variant={alert.severity === "critical" ? "default" : "outline"}
-                        className={
-                          alert.severity === "critical" 
-                            ? "bg-dome-red hover:bg-dome-red/90 text-white" 
-                            : "border-dome-purple/30 text-dome-purple-light hover:bg-dome-purple/10"
-                        }
-                        aria-label={`${alert.severity === "critical" ? "Respond" : "Details"}: ${alert.title}`}
-                        onClick={() => showNotAvailable(alert.severity === "critical" ? "Respond to alert" : "Alert details")}
-                      >
-                        {alert.severity === "critical" ? "Respond" : "Details"}
-                      </Button>
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-semibold text-white">{alert.title}</h3>
+                        <Badge className={`text-xs ${
+                          alert.status === "active"
+                            ? "bg-dome-red/10 text-dome-red"
+                            : alert.status === "investigating"
+                              ? "bg-yellow-600/10 text-yellow-500"
+                              : alert.status === "pending"
+                                ? "bg-dome-purple/10 text-dome-purple-light"
+                                : "bg-green-700/10 text-green-500"
+                        }`}>
+                          {alert.status.charAt(0).toUpperCase() + alert.status.slice(1)}
+                        </Badge>
+                      </div>
+                      <p className="text-sm text-muted-foreground mt-1">{alert.description}</p>
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 mt-2 text-xs text-muted-foreground">
+                        <div className="flex items-center">
+                          <Clock className="h-3 w-3 mr-1" />
+                          <span>{alert.time}</span>
+                        </div>
+                        <div className="flex items-center">
+                          <MapPin className="h-3 w-3 mr-1" />
+                          <span>{alert.location}</span>
+                        </div>
+                      </div>
                     </div>
                   </div>
+
+                  <div className="flex shrink-0 flex-wrap gap-2">
+                    {(alert.status === "active" || alert.status === "investigating") && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="border-dome-purple/30 text-dome-purple-light hover:bg-dome-purple/10"
+                        aria-label={`Resolve: ${alert.title}`}
+                        onClick={() => resolveAlert(alert.id)}
+                      >
+                        Resolve
+                      </Button>
+                    )}
+                    <ComingSoonButton
+                      size="sm"
+                      variant={alert.severity === "critical" ? "default" : "outline"}
+                      aria-label={`${alert.severity === "critical" ? "Respond" : "Details"}: ${alert.title} (coming soon)`}
+                      className={
+                        alert.severity === "critical"
+                          ? "bg-dome-red text-white"
+                          : "border-dome-purple/30 text-dome-purple-light"
+                      }
+                    >
+                      {alert.severity === "critical" ? "Respond" : "Details"}
+                    </ComingSoonButton>
+                  </div>
                 </div>
-              ))}
-            </div>
-            
-            <div className="flex justify-between mt-4">
-              <Button variant="outline" className="border-dome-purple/30 text-dome-purple-light hover:bg-dome-purple/10" onClick={() => showNotAvailable("Resolved alert history")}>
-                View Resolved Alerts
-              </Button>
-              <Button variant="outline" className="border-dome-purple/30 text-dome-purple-light hover:bg-dome-purple/10" onClick={() => showNotAvailable("Export alert log")}>
-                Export Alert Log
-              </Button>
-            </div>
-            
-            <div className="text-center text-xs text-muted-foreground mt-4">
-              <p>DomeWatch prototype • Sample alerts (demo data)</p>
-            </div>
+              </div>
+            ))}
           </div>
-        </main>
-      </div>
-    </div>
+
+          <div className="flex flex-wrap justify-between gap-2 mt-4">
+            <ComingSoonButton variant="outline" className="border-dome-purple/30 text-dome-purple-light">
+              View Resolved Alerts
+            </ComingSoonButton>
+            <ComingSoonButton variant="outline" className="border-dome-purple/30 text-dome-purple-light">
+              Export Alert Log
+            </ComingSoonButton>
+          </div>
+
+          <div className="text-center text-xs text-muted-foreground mt-4">
+            <p>DomeWatch prototype • Sample alerts (demo data)</p>
+          </div>
+        </div>
+      </main>
+    </AppLayout>
   );
 }
