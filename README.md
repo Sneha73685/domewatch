@@ -259,12 +259,12 @@ The same team built DomeWatch for both hackathons:
 
 | Member | Role |
 |---|---|
-| **Sneha** ([@Sneha73685](https://github.com/Sneha73685)) | Team Lead, System Integration and Coordination |
-| **Sarthak Rawat** | Backend and APIs |
-| **Ameya Khyati** | Frontend Development |
-| **Param Saxena** | AI/ML Development |
+| Sneha [@Sneha73685](https://github.com/Sneha73685) | Team Lead, AI/ML and System Integration |
+| Ameya Khyati [@ameyakhyati](https://github.com/ameyakhyati) | Frontend Development |
+| Sarthak Rawat [@sarthakrawat498](https://github.com/sarthakrawat498) | Backend and APIs |
+| Param Saxena [@BLANK-Zora](https://github.com/BLANK-Zora) | AI/ML Development |
 
-Thanks to the open-source projects DomeWatch builds on, including Ultralytics YOLOv8, FastAPI, AI4Bharat IndicTrans2 and shadcn/ui.
+Thanks to the open-source projects DomeWatch builds on, including [Ultralytics YOLOv8](https://github.com/ultralytics/ultralytics), [FastAPI](https://github.com/fastapi/fastapi), [AI4Bharat IndicTrans2](https://github.com/AI4Bharat/IndicTrans2), and [shadcn/ui](https://github.com/shadcn-ui/ui).
 
 ## Limitations
 
